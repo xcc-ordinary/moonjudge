@@ -97,3 +97,31 @@ pub fn check_unordered_doubles(
     }
   }
 }
+
+///|
+/// Check the output is a well-formed strict double sequence of any length
+/// with every value inside the inclusive bounds `[min, max]`, followed by EOF.
+/// An empty output is accepted (zero values). Bounds are checked exactly,
+/// without tolerance — use `check_doubles` for tolerance against a reference.
+pub fn check_double_bounds(
+  output : String,
+  min : Double,
+  max : Double,
+) -> Unit raise @checker.CheckError {
+  let s = @checker.InStream::new(output)
+  let mut i = 0
+  while true {
+    s.skip_space()
+    if s.eof() {
+      break
+    }
+    let v = s.read_double()
+    if v < min || v > max {
+      raise @checker.check_error(
+        "double \{v} at position \{i} outside [\{min}, \{max}]",
+      )
+    }
+    i = i + 1
+  }
+  s.read_eof()
+}

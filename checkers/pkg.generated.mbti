@@ -8,6 +8,8 @@ import {
 // Values
 pub fn check_double(String, Double, eps? : Double) -> Unit raise @checker.CheckError
 
+pub fn check_double_bounds(String, Double, Double) -> Unit raise @checker.CheckError
+
 pub fn check_double_sequence(String) -> Unit raise @checker.CheckError
 
 pub fn check_doubles(String, ArrayView[Double], eps? : Double) -> Unit raise @checker.CheckError
