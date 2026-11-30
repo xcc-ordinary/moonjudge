@@ -1,5 +1,5 @@
 // moonjudge CLI: local judging and stress testing.
-// Subcommands: demo | judge | stress. Run via:
+// Subcommands: demo | judge | stress | batch | gen. Run via:
 //   moon run cmd/moonjudge --target wasm -- demo
 
 ///|
@@ -14,6 +14,7 @@ fn main {
     "judge" => judge_cli(args)
     "stress" => stress_cli(args)
     "batch" => batch_cli(args)
+    "gen" => gen_cli(args)
     _ => print_usage()
   }
 }
@@ -52,6 +53,17 @@ fn print_usage() -> Unit {
   println(
     "      Judge a program over every DIR/*.in case against its DIR/*.ans or *.out.",
   )
+  println("  moonjudge gen --gen \"CMD\" [--count N] [--seed S] [--out DIR]")
+  println(
+    "                [--answer \"CMD\"] [--timeout MS]",
+  )
+  println(
+    "      Generate DIR/NNN.in cases (the generator receives the case seed",
+  )
+  println(
+    "      as its last argument); with --answer, also write NNN.ans so the",
+  )
+  println("      directory is ready for `moonjudge batch`.")
 }
 
 // ---- argument helpers ----
@@ -372,4 +384,78 @@ async fn batch_cli(args : Array[String]) -> Unit {
     }
   }
   println("\{ac}/\{total} AC")
+}
+
+// ---- gen: batch-generate test inputs (and optional answers) into a directory ----
+
+///|
+fn pad3(n : Int32) -> String {
+  if n < 10 {
+    "00\{n}"
+  } else if n < 100 {
+    "0\{n}"
+  } else {
+    "\{n}"
+  }
+}
+
+///|
+async fn gen_cli(args : Array[String]) -> Unit {
+  if get_opt(args, "--gen") is None {
+    println("gen: need --gen \"CMD\"")
+    return
+  }
+  let (gp, ga) = split_cmd(get_opt(args, "--gen").unwrap_or(""))
+  let count = match parse_positive(get_opt(args, "--count").unwrap_or("10")) {
+    Some(n) => n
+    None => {
+      println("gen: --count must be a positive integer")
+      return
+    }
+  }
+  let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
+    Some(n) => n
+    None => {
+      println("gen: --timeout must be a positive integer")
+      return
+    }
+  }
+  let seed = parse_seed(get_opt(args, "--seed").unwrap_or("42"))
+  let out = get_opt(args, "--out").unwrap_or("moonjudge-tests")
+  let answer_cmd = get_opt(args, "--answer")
+  @fs.mkdir(out, recursive=true, allow_existing=true)
+  let rng = @gen.Rng::new(seed)
+  for i in 0..<count {
+    let s = rng.next_u64()
+    let gargs : Array[String] = []
+    for x in ga {
+      gargs.push(x)
+    }
+    gargs.push("\{s}")
+    let gr = @runner.run(gp, gargs, timeout_ms=timeout)
+    if gr.timed_out || gr.exit_code != 0 {
+      println(
+        "gen: generator failed at case \{i + 1} (seed=\{s}): \{gr.stderr.trim()}",
+      )
+      return
+    }
+    let base = out + "/" + pad3(i + 1)
+    @fs.write_text(base + ".in", gr.stdout)
+    match answer_cmd {
+      Some(cmd) => {
+        let (ap, aa) = split_cmd(cmd)
+        let ar = @runner.run(ap, aa, stdin=gr.stdout, timeout_ms=timeout)
+        if ar.timed_out || ar.exit_code != 0 {
+          println(
+            "gen: answer program failed at case \{i + 1} (seed=\{s}): \{ar.stderr.trim()}",
+          )
+          return
+        }
+        @fs.write_text(base + ".ans", ar.stdout)
+      }
+      None => ()
+    }
+    println("\{pad3(i + 1)}.in (seed=\{s})")
+  }
+  println("Generated \{count} case(s) in \{out}/ (seed=\{seed}).")
 }
