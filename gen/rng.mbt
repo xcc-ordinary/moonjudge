@@ -113,6 +113,23 @@ pub fn Rng::distinct_ints(
 }
 
 ///|
+/// Generate a random string of length `n` (default alphabet: `a..z`).
+/// `alphabet` must be a non-empty ASCII string; each character is chosen
+/// uniformly and independently. Same seed => same string.
+pub fn Rng::next_string(self : Rng, n : Int32, alphabet? : String) -> String {
+  let chars = alphabet.unwrap_or("abcdefghijklmnopqrstuvwxyz").to_array()
+  if chars.length() == 0 {
+    abort("next_string: alphabet must not be empty")
+  }
+  let buf : Array[Char] = []
+  for _ in 0..<n {
+    let i = self.next_int(0L, (chars.length() - 1).to_int64()).to_int()
+    buf.push(chars[i])
+  }
+  String::from_array(buf)
+}
+
+///|
 /// Generate a random labeled tree on vertices `1..n` as `n - 1` edges.
 /// Builds a random-parent tree, relabels vertices with a random permutation,
 /// randomizes each edge's orientation, and shuffles the edge order — so no

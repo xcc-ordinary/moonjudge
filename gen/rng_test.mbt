@@ -135,3 +135,27 @@ test "tree is reproducible and empty for n <= 1" {
   assert_eq(@gen.Rng::new(8UL).tree(1).length(), 0)
   assert_eq(@gen.Rng::new(8UL).tree(0).length(), 0)
 }
+
+///|
+test "next_string length, charset, reproducibility" {
+  let a = @gen.Rng::new(3UL)
+  let b = @gen.Rng::new(3UL)
+  for _ in 0..<20 {
+    let s = a.next_string(30)
+    assert_eq(s.length(), 30)
+    for c in s.to_array() {
+      assert_eq(c >= 'a' && c <= 'z', true)
+    }
+    assert_eq(s, b.next_string(30))
+  }
+}
+
+///|
+test "next_string custom alphabet" {
+  let s = @gen.Rng::new(4UL).next_string(200, alphabet="01")
+  assert_eq(s.length(), 200)
+  for c in s.to_array() {
+    assert_eq(c == '0' || c == '1', true)
+  }
+  assert_eq(@gen.Rng::new(4UL).next_string(0).length(), 0)
+}
