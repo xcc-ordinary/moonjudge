@@ -30,7 +30,7 @@ fn print_usage() -> Unit {
   )
   println("  moonjudge judge --prog \"CMD\" [--input FILE | --stdin TEXT]")
   println(
-    "                  [--answer FILE] [--checker exact|ints|unordered|doubles]",
+    "                  [--answer FILE] [--checker exact|ints|unordered|doubles|tokens]",
   )
   println("                  [--timeout MS]")
   println(

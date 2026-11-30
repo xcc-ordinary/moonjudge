@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+- Fix: external stress loop detects generator/brute/fast timeouts (TLE) and
+  execution errors (RE) and saves them as the failure reason, instead of
+  silently comparing empty output.
+- stress: `Tokens` compare mode (whitespace-insensitive token sequence);
+  CLI `--checker tokens`.
+- checkers: `check_int_matrix` (rows × cols integer grid, optional bounds,
+  cell-position error messages).
+- gen: `Rng::next_string` (random string, custom alphabet).
+- Tests: 103 (wasm) / 94 (wasm-gc).
+
 ## 0.3.0
 - gen: `next_double` (uniform 53-bit fraction), `shuffle` (in-place Fisher-Yates),
   `distinct_ints` (sampling without replacement, O(k) memory via swap map),
