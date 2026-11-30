@@ -12,6 +12,8 @@ pub fn check_double_sequence(String) -> Unit raise @checker.CheckError
 
 pub fn check_doubles(String, ArrayView[Double], eps? : Double) -> Unit raise @checker.CheckError
 
+pub fn check_int_matrix(String, Int32, Int32, min? : Int64, max? : Int64) -> Unit raise @checker.CheckError
+
 pub fn check_int_sequence(String) -> Unit raise @checker.CheckError
 
 pub fn check_ints(String, Int32, min? : Int64, max? : Int64) -> Unit raise @checker.CheckError
