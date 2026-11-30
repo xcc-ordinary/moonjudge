@@ -266,6 +266,18 @@ async fn judge_cli(args : Array[String]) -> Unit {
 // ---- stress: external generator / brute / fast ----
 
 ///|
+/// Classify an execution failure: timeout -> TLE, non-zero exit -> RE.
+fn run_failure(label : String, r : @runner.RunResult) -> String? {
+  if r.timed_out {
+    Some(label + ": TLE")
+  } else if r.exit_code != 0 {
+    Some(label + ": RE (exit \{r.exit_code}: \{r.stderr.trim()})")
+  } else {
+    None
+  }
+}
+
+///|
 async fn stress_cli(args : Array[String]) -> Unit {
   if get_opt(args, "--gen") is None ||
      get_opt(args, "--brute") is None ||
@@ -301,9 +313,45 @@ async fn stress_cli(args : Array[String]) -> Unit {
     }
     gargs.push("\{s}")
     let gr = @runner.run(gp, gargs, timeout_ms=timeout)
+    match run_failure("generator", gr) {
+      Some(reason) => {
+        let f : @stress.Failure = {
+          round: i,
+          seed: s,
+          input: "",
+          brute_out: "",
+          fast_out: "",
+          reason,
+        }
+        println("Stopped at round \{i} (seed=\{s}): \{reason}")
+        save_failure(f)
+        return
+      }
+      None => ()
+    }
     let input = gr.stdout
     let br = @runner.run(bp, ba, stdin=input, timeout_ms=timeout)
     let fr = @runner.run(fp, fa, stdin=input, timeout_ms=timeout)
+    let exec_fail = match run_failure("brute", br) {
+      Some(reason) => Some(reason)
+      None => run_failure("fast", fr)
+    }
+    match exec_fail {
+      Some(reason) => {
+        let f : @stress.Failure = {
+          round: i,
+          seed: s,
+          input,
+          brute_out: br.stdout,
+          fast_out: fr.stdout,
+          reason,
+        }
+        println("Stopped at round \{i} (seed=\{s}): \{reason}")
+        save_failure(f)
+        return
+      }
+      None => ()
+    }
     match @stress.compare(br.stdout, fr.stdout, mode) {
       Some(reason) => {
         let f : @stress.Failure = {
