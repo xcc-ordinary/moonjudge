@@ -16,6 +16,11 @@ pub(all) enum CompareMode {
   /// Ordered token-sequence equality, ignoring how tokens are separated
   /// (spaces vs newlines vs tabs). Content must match token by token.
   Tokens
+  /// Ordered token-sequence equality with float tolerance: identical tokens
+  /// always match; differing tokens match only if both parse as strict finite
+  /// doubles close within absolute/relative `eps`. Non-numeric tokens must be
+  /// equal, so mixed output like "Case #1: 3.14159" compares correctly.
+  Floats(Double)
 }
 
 ///|
@@ -43,6 +48,7 @@ pub fn compare(brute : String, fast : String, mode : CompareMode) -> String? {
     UnorderedInts => compare_ints(brute, fast, false)
     Doubles(eps) => compare_doubles(brute, fast, eps)
     Tokens => compare_tokens(brute, fast)
+    Floats(eps) => compare_floats(brute, fast, eps)
   }
 }
 
@@ -71,6 +77,47 @@ fn compare_tokens(brute : String, fast : String) -> String? {
     for i in 0..<b.length() {
       if b[i] != f[i] {
         return Some("token mismatch at position \{i}")
+      }
+    }
+    None
+  } catch {
+    @checker.CheckError(msg) => Some("parse error: " + msg)
+  }
+}
+
+///|
+/// Parse a whole token as a strict finite double; `None` if it is not one.
+fn parse_strict_double(tok : String) -> Double? {
+  try {
+    let s = @checker.InStream::new(tok)
+    let v = s.read_double()
+    s.read_eof()
+    Some(v)
+  } catch {
+    @checker.CheckError(_) => None
+  }
+}
+
+///|
+fn compare_floats(brute : String, fast : String, eps : Double) -> String? {
+  try {
+    let b = read_all_tokens(brute)
+    let f = read_all_tokens(fast)
+    if b.length() != f.length() {
+      return Some("token count mismatch: \{b.length()} vs \{f.length()}")
+    }
+    for i in 0..<b.length() {
+      if b[i] == f[i] {
+        continue
+      }
+      match (parse_strict_double(b[i]), parse_strict_double(f[i])) {
+        (Some(x), Some(y)) =>
+          if !close_enough(x, y, eps) {
+            return Some(
+              "float mismatch at position \{i}: \{b[i]} vs \{f[i]}",
+            )
+          }
+        _ => return Some("token mismatch at position \{i}")
       }
     }
     None

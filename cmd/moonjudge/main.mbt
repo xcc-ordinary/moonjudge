@@ -30,15 +30,15 @@ fn print_usage() -> Unit {
   )
   println("  moonjudge judge --prog \"CMD\" [--input FILE | --stdin TEXT]")
   println(
-    "                  [--answer FILE] [--checker exact|ints|unordered|doubles|tokens]",
+    "                  [--answer FILE] [--checker exact|ints|unordered|doubles|tokens|floats]",
   )
-  println("                  [--timeout MS]")
+  println("                  [--timeout MS] [--eps E]")
   println(
     "      Run a solution; with --answer, compare against a reference output.",
   )
   println("  moonjudge stress --gen \"CMD\" --brute \"CMD\" --fast \"CMD\"")
   println(
-    "                   [--rounds N] [--seed S] [--checker MODE] [--timeout MS]",
+    "                   [--rounds N] [--seed S] [--checker MODE] [--timeout MS] [--eps E]",
   )
   println(
     "      Stress-test fast vs brute; the generator receives the round seed",
@@ -48,10 +48,13 @@ fn print_usage() -> Unit {
   )
   println("  moonjudge batch --prog \"CMD\" --tests DIR")
   println(
-    "                  [--checker MODE] [--timeout MS]",
+    "                  [--checker MODE] [--timeout MS] [--eps E]",
   )
   println(
     "      Judge a program over every DIR/*.in case against its DIR/*.ans or *.out.",
+  )
+  println(
+    "      floats mode: token-wise compare with double tolerance --eps (default 1e-6).",
   )
   println("  moonjudge gen --gen \"CMD\" [--count N] [--seed S] [--out DIR]")
   println(
@@ -98,12 +101,25 @@ fn parse_seed(s : String) -> UInt64 {
 }
 
 ///|
-fn parse_mode(s : String) -> @stress.CompareMode {
+fn parse_eps(s : String) -> Double? {
+  let v = @string.parse_double(s) catch {
+    _ => return None
+  }
+  if v.is_finite() && v > 0.0 {
+    Some(v)
+  } else {
+    None
+  }
+}
+
+///|
+fn parse_mode(s : String, eps : Double) -> @stress.CompareMode {
   match s {
     "ints" => @stress.CompareMode::Ints
     "unordered" => @stress.CompareMode::UnorderedInts
-    "doubles" => @stress.CompareMode::Doubles(1.0e-6)
+    "doubles" => @stress.CompareMode::Doubles(eps)
     "tokens" => @stress.CompareMode::Tokens
+    "floats" => @stress.CompareMode::Floats(eps)
     _ => @stress.CompareMode::Exact
   }
 }
@@ -221,7 +237,14 @@ async fn judge_cli(args : Array[String]) -> Unit {
     return
   }
   let (p, a) = split_cmd(get_opt(args, "--prog").unwrap_or(""))
-  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"))
+  let eps = match parse_eps(get_opt(args, "--eps").unwrap_or("1e-6")) {
+    Some(e) => e
+    None => {
+      println("judge: --eps must be a positive finite number")
+      return
+    }
+  }
+  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"), eps)
   let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
     None => {
@@ -254,6 +277,11 @@ async fn judge_cli(args : Array[String]) -> Unit {
         @stress.CompareMode::Doubles(_) =>
           out => @checkers.check_double_sequence(out)
         @stress.CompareMode::Tokens =>
+          out => {
+            let _ = out
+            ()
+          }
+        @stress.CompareMode::Floats(_) =>
           out => {
             let _ = out
             ()
@@ -302,7 +330,14 @@ async fn stress_cli(args : Array[String]) -> Unit {
     }
   }
   let seed = parse_seed(get_opt(args, "--seed").unwrap_or("42"))
-  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"))
+  let eps = match parse_eps(get_opt(args, "--eps").unwrap_or("1e-6")) {
+    Some(e) => e
+    None => {
+      println("stress: --eps must be a positive finite number")
+      return
+    }
+  }
+  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"), eps)
   let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
     None => {
@@ -384,7 +419,14 @@ async fn stress_cli(args : Array[String]) -> Unit {
 async fn batch_cli(args : Array[String]) -> Unit {
   let (p, a) = split_cmd(get_opt(args, "--prog").unwrap_or(""))
   let dir = get_opt(args, "--tests").unwrap_or("")
-  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"))
+  let eps = match parse_eps(get_opt(args, "--eps").unwrap_or("1e-6")) {
+    Some(e) => e
+    None => {
+      println("batch: --eps must be a positive finite number")
+      return
+    }
+  }
+  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"), eps)
   let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
     None => {
