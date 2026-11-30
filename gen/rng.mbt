@@ -62,3 +62,79 @@ pub fn Rng::permutation(self : Rng, n : Int32) -> Array[Int64] {
   }
   a
 }
+
+///|
+/// Return a uniform double in `[min, max)` using the top 53 random bits,
+/// so every representable fraction of the interval is equally likely.
+pub fn Rng::next_double(self : Rng, min : Double, max : Double) -> Double {
+  let bits = self.next_u64() >> 11
+  let frac = bits.to_double() / 9007199254740992.0
+  min + (max - min) * frac
+}
+
+///|
+/// Shuffle an array in place (Fisher-Yates); same seed => same order.
+pub fn[T] Rng::shuffle(self : Rng, a : Array[T]) -> Unit {
+  let n = a.length()
+  for i in 0..<n {
+    let j = self.next_int(i.to_int64(), (n - 1).to_int64()).to_int()
+    let tmp = a[i]
+    a[i] = a[j]
+    a[j] = tmp
+  }
+}
+
+///|
+/// Sample `k` distinct integers from the inclusive range `[min, max]`,
+/// uniformly and without replacement. Panics if `k` exceeds the range size.
+/// Uses a partial Fisher-Yates over a virtual range (swap map), so memory
+/// is O(k) regardless of how large the range is.
+pub fn Rng::distinct_ints(
+  self : Rng,
+  k : Int32,
+  min : Int64,
+  max : Int64,
+) -> Array[Int64] {
+  let span = max - min + 1L
+  if k < 0 || k.to_int64() > span {
+    abort("distinct_ints: k out of range")
+  }
+  let swaps : Map[Int64, Int64] = Map([])
+  let out : Array[Int64] = []
+  for i in 0..<k {
+    let ii = i.to_int64()
+    let j = self.next_int(ii, span - 1L)
+    let vi = swaps.get(ii).unwrap_or(ii)
+    let vj = swaps.get(j).unwrap_or(j)
+    out.push(min + vj)
+    swaps[j] = vi
+  }
+  out
+}
+
+///|
+/// Generate a random labeled tree on vertices `1..n` as `n - 1` edges.
+/// Builds a random-parent tree, relabels vertices with a random permutation,
+/// randomizes each edge's orientation, and shuffles the edge order — so no
+/// structural bias (like "parent index < child index") leaks into the data.
+/// Returns an empty edge list for `n <= 1`.
+pub fn Rng::tree(self : Rng, n : Int32) -> Array[(Int64, Int64)] {
+  if n <= 1 {
+    return []
+  }
+  let label = self.permutation(n)
+  let edges : Array[(Int64, Int64)] = []
+  for i in 1..<n {
+    let parent = self.next_int(0L, (i - 1).to_int64()).to_int()
+    let mut u = label[parent]
+    let mut v = label[i]
+    if self.next_int(0L, 1L) == 1L {
+      let t = u
+      u = v
+      v = t
+    }
+    edges.push((u, v))
+  }
+  self.shuffle(edges)
+  edges
+}

@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "xcc-ordinary/moonjudge/gen"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Rng {
+  mut state : UInt64
+}
+pub fn Rng::distinct_ints(Self, Int32, Int64, Int64) -> Array[Int64]
+pub fn Rng::new(UInt64) -> Self
+pub fn Rng::next_array(Self, Int32, Int64, Int64) -> Array[Int64]
+pub fn Rng::next_double(Self, Double, Double) -> Double
+pub fn Rng::next_int(Self, Int64, Int64) -> Int64
+pub fn Rng::next_u64(Self) -> UInt64
+pub fn Rng::permutation(Self, Int32) -> Array[Int64]
+pub fn[T] Rng::shuffle(Self, Array[T]) -> Unit
+pub fn Rng::tree(Self, Int32) -> Array[(Int64, Int64)]
+
+// Type aliases
+
+// Traits
