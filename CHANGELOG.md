@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0
+- stress: `Floats(eps)` compare mode — token-sequence comparison with float
+  tolerance: identical tokens match, differing tokens match only when both are
+  strict finite doubles within eps; non-numeric tokens must be equal.
+- CLI: `--checker floats` for judge/stress/batch; `--eps E` sets the tolerance
+  for `doubles` and `floats` modes (validated positive finite, default 1e-6).
+- gen: `Rng::connected_graph(n, m)` — random connected simple undirected graph
+  with exactly m edges (tree backbone + uniform extra edges; dense graphs sample
+  the complement instead, so both regimes stay efficient); orientations and
+  edge order randomized; property tests cover connectivity and uniqueness.
+- checkers: `check_double_bounds` — strict double sequence of any length with
+  every value inside inclusive bounds.
+- Tests: 120 (wasm) / 111 (wasm-gc).
+
 ## 0.4.0
 - Fix: external stress loop detects generator/brute/fast timeouts (TLE) and
   execution errors (RE) and saves them as the failure reason, instead of

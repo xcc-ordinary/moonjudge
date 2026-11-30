@@ -33,22 +33,27 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   `check_sorted` (nondecreasing integer sequence), `check_unordered_doubles`
   (tolerance multiset), `check_tokens` (string sequence, optional case-insensitive),
   `check_set_ints` (pairwise-distinct set), `check_lines` (strict line-by-line),
-  `check_int_matrix` (rows × cols grid with bounds and cell-position errors).
+  `check_int_matrix` (rows × cols grid with bounds and cell-position errors),
+  `check_double_bounds` (strict double sequence within inclusive bounds).
 - **`gen`** — seedable, reproducible `Rng` (xorshift64*) with `next_int(min, max)`,
   `next_array`, `permutation` (Fisher-Yates), `next_double`, `shuffle`,
   `distinct_ints` (sampling without replacement, O(k) memory), `next_string`
-  (custom alphabet), and `tree` (random labeled tree with shuffled edges —
-  no structural bias).
+  (custom alphabet), `tree` (random labeled tree with shuffled edges —
+  no structural bias), and `connected_graph` (random connected simple graph
+  with exactly m edges; sparse sampling or dense complement, always connected).
 - **`runner`** — async subprocess execution with stdin feed, stdout/stderr capture,
   timeout kill, and verdict mapping (`judge`; spawn failures map to RE, not TLE).
-- **`stress`** — reproducible comparison loop (`stress_inprocess`) with five compare
-  modes (`Exact` / `Ints` / `UnorderedInts` / `Doubles(eps)` / `Tokens`); returns the
+- **`stress`** — reproducible comparison loop (`stress_inprocess`) with six compare
+  modes (`Exact` / `Ints` / `UnorderedInts` / `Doubles(eps)` / `Tokens` /
+  `Floats(eps)`); `Floats` compares token sequences with float tolerance, so mixed
+  output like `Case #1: 3.14159` works. Returns the
   first counterexample with its seed for exact replay. The external CLI loop also
   detects generator/brute/fast timeouts (TLE) and execution errors (RE) and reports
   them as the failure reason instead of silently comparing empty output.
 - **`cmd/moonjudge`** — CLI with `demo`, `judge`, `stress`, `batch`, and `gen`
   subcommands. `judge` validates format or, with `--answer FILE`, compares against
-  a reference output (a real local judge). `gen` batch-generates `NNN.in` cases
+  a reference output (a real local judge); `--eps` sets the tolerance for the
+  `doubles` / `floats` modes. `gen` batch-generates `NNN.in` cases
   (optionally `NNN.ans` via `--answer "CMD"`) ready for `batch`. Persists
   counterexamples to `moonjudge-failure/` for replay.
 - **`examples`** — dogfooding on real CSP-style problems: maximum subarray sum
@@ -75,8 +80,8 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ## Quickstart
 
 ```bash
-moon test --target wasm          # full regression suite (103 tests)
-moon test --target wasm-gc       # pure-logic packages (94 tests)
+moon test --target wasm          # full regression suite (120 tests)
+moon test --target wasm-gc       # pure-logic packages (111 tests)
 
 # Self-contained demo: catches a planted bug and saves the counterexample.
 moon run --target wasm cmd/moonjudge -- demo
@@ -84,6 +89,10 @@ moon run --target wasm cmd/moonjudge -- demo
 # Judge a solution: validate format, or compare against a reference answer.
 moon run --target wasm cmd/moonjudge -- judge --prog "cmd.exe /c echo 42" --checker ints
 moon run --target wasm cmd/moonjudge -- judge --prog "sol.exe" --answer ans.txt --checker doubles
+
+# Float-tolerant token comparison (mixed text + numbers), tolerance via --eps.
+moon run --target wasm cmd/moonjudge -- stress \
+  --gen "gen.exe" --brute "brute.exe" --fast "fast.exe" --checker floats --eps 1e-6
 
 # Stress-test external programs (generator receives the round seed as its last arg).
 moon run --target wasm cmd/moonjudge -- stress \
@@ -128,7 +137,7 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 
 ## Verification
 
-- **103 tests passing** on `wasm` (full suite), **94** on `wasm-gc` (pure logic).
+- **120 tests passing** on `wasm` (full suite), **111** on `wasm-gc` (pure logic).
 - CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
@@ -204,6 +213,9 @@ matching testlib.h's `readInt` / `readLong` contract, reimplemented natively.
   (test-directory generation, closes the gen → batch loop).
 - [x] **0.4.0** — stress loop detects TLE/RE of external programs; `Tokens` compare
   mode; `check_int_matrix`; `Rng::next_string`.
+- [x] **0.5.0** — `Floats(eps)` compare mode (token-wise float tolerance) + CLI
+  `--checker floats` / `--eps`; `Rng::connected_graph` (connected simple graphs,
+  sparse + dense); `check_double_bounds`.
 - [ ] Future: more validators.
 
 ## License & origin
