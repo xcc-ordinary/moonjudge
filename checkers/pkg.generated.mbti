@@ -1,0 +1,45 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "xcc-ordinary/moonjudge/checkers"
+
+import {
+  "xcc-ordinary/moonjudge/checker",
+}
+
+// Values
+pub fn check_double(String, Double, eps? : Double) -> Unit raise @checker.CheckError
+
+pub fn check_double_sequence(String) -> Unit raise @checker.CheckError
+
+pub fn check_doubles(String, ArrayView[Double], eps? : Double) -> Unit raise @checker.CheckError
+
+pub fn check_int_sequence(String) -> Unit raise @checker.CheckError
+
+pub fn check_ints(String, Int32, min? : Int64, max? : Int64) -> Unit raise @checker.CheckError
+
+pub fn check_lines(String, ArrayView[String]) -> Unit raise @checker.CheckError
+
+pub fn check_permutation(String, Int32) -> Unit raise @checker.CheckError
+
+pub fn check_set_ints(String, Int32) -> Unit raise @checker.CheckError
+
+pub fn check_sorted(String) -> Unit raise @checker.CheckError
+
+pub fn check_token(String, String) -> Unit raise @checker.CheckError
+
+pub fn check_tokens(String, ArrayView[String], ignore_case? : Bool) -> Unit raise @checker.CheckError
+
+pub fn check_unordered_doubles(String, ArrayView[Double], eps? : Double) -> Unit raise @checker.CheckError
+
+pub fn check_unordered_ints(String, ArrayView[Int64]) -> Unit raise @checker.CheckError
+
+pub fn check_yes_no(String) -> Unit raise @checker.CheckError
+
+pub fn double_close(Double, Double, Double) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

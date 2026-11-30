@@ -94,3 +94,42 @@ pub fn check_tokens(
   }
   s.read_eof()
 }
+
+///|
+/// Check the output is a set of exactly `n` pairwise-distinct integers
+/// (any order), followed by EOF. Unlike `check_unordered_ints`, duplicates
+/// in the output are rejected even if the multiset would otherwise match.
+pub fn check_set_ints(output : String, n : Int32) -> Unit raise @checker.CheckError {
+  let s = @checker.InStream::new(output)
+  let got : Array[Int64] = []
+  for _ in 0..<n {
+    got.push(s.read_int())
+  }
+  s.read_eof()
+  sort_i64(got)
+  for i in 1..<got.length() {
+    if got[i] == got[i - 1] {
+      raise @checker.check_error("duplicate element \{got[i]} in set")
+    }
+  }
+}
+
+///|
+/// Check the output line-by-line against `expected` (exact comparison,
+/// `\r` stripped, `\n`-terminated). After the last expected line the output
+/// must end immediately — extra lines, even blank ones, are rejected.
+pub fn check_lines(
+  output : String,
+  expected : ArrayView[String],
+) -> Unit raise @checker.CheckError {
+  let s = @checker.InStream::new(output)
+  for i in 0..<expected.length() {
+    let line = s.read_line()
+    if line != expected[i] {
+      raise @checker.check_error(
+        "line \{i + 1} mismatch: expected \{expected[i]}, got \{line}",
+      )
+    }
+  }
+  s.ensure(s.eof(), "expected EOF after \{expected.length()} line(s)")
+}
