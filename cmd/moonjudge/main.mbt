@@ -103,6 +103,7 @@ fn parse_mode(s : String) -> @stress.CompareMode {
     "ints" => @stress.CompareMode::Ints
     "unordered" => @stress.CompareMode::UnorderedInts
     "doubles" => @stress.CompareMode::Doubles(1.0e-6)
+    "tokens" => @stress.CompareMode::Tokens
     _ => @stress.CompareMode::Exact
   }
 }
@@ -252,6 +253,11 @@ async fn judge_cli(args : Array[String]) -> Unit {
           out => @checkers.check_int_sequence(out)
         @stress.CompareMode::Doubles(_) =>
           out => @checkers.check_double_sequence(out)
+        @stress.CompareMode::Tokens =>
+          out => {
+            let _ = out
+            ()
+          }
         @stress.CompareMode::Exact =>
           out => {
             let _ = out

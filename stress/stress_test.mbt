@@ -136,3 +136,27 @@ test "compare ints rejects malformed" {
     @stress.compare("1 2 x", "1 2 3", @stress.CompareMode::Ints) is Some(_),
   )
 }
+
+///|
+test "compare tokens ignores whitespace layout" {
+  assert_true(
+    @stress.compare("1 2\n3", "1\t2 3\n", @stress.CompareMode::Tokens) is None,
+  )
+  assert_true(
+    @stress.compare("yes\nAC", " yes AC \n", @stress.CompareMode::Tokens) is None,
+  )
+  assert_true(@stress.compare("", "  \n", @stress.CompareMode::Tokens) is None)
+}
+
+///|
+test "compare tokens detects content and count mismatch" {
+  assert_true(
+    @stress.compare("1 2 3", "1 3 2", @stress.CompareMode::Tokens) is Some(_),
+  )
+  assert_true(
+    @stress.compare("1 2", "1 2 3", @stress.CompareMode::Tokens) is Some(_),
+  )
+  assert_true(
+    @stress.compare("Yes", "yes", @stress.CompareMode::Tokens) is Some(_),
+  )
+}

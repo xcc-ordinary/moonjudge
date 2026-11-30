@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "xcc-ordinary/moonjudge/stress"
+
+// Values
+pub fn compare(String, String, CompareMode) -> String?
+
+pub fn stress_inprocess(Int32, UInt64, (UInt64) -> String, (String) -> String, (String) -> String, CompareMode) -> Failure?
+
+// Errors
+
+// Types and methods
+pub(all) enum CompareMode {
+  Exact
+  Ints
+  UnorderedInts
+  Doubles(Double)
+  Tokens
+}
+
+pub(all) struct Failure {
+  round : Int32
+  seed : UInt64
+  input : String
+  brute_out : String
+  fast_out : String
+  reason : String
+}
+
+// Type aliases
+
+// Traits

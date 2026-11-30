@@ -13,6 +13,9 @@ pub(all) enum CompareMode {
   UnorderedInts
   /// Ordered double-sequence equality within absolute/relative tolerance `eps`.
   Doubles(Double)
+  /// Ordered token-sequence equality, ignoring how tokens are separated
+  /// (spaces vs newlines vs tabs). Content must match token by token.
+  Tokens
 }
 
 ///|
@@ -39,6 +42,40 @@ pub fn compare(brute : String, fast : String, mode : CompareMode) -> String? {
     Ints => compare_ints(brute, fast, true)
     UnorderedInts => compare_ints(brute, fast, false)
     Doubles(eps) => compare_doubles(brute, fast, eps)
+    Tokens => compare_tokens(brute, fast)
+  }
+}
+
+///|
+fn read_all_tokens(text : String) -> Array[String] raise @checker.CheckError {
+  let s = @checker.InStream::new(text)
+  let arr : Array[String] = []
+  while true {
+    s.skip_space()
+    if s.eof() {
+      break
+    }
+    arr.push(s.read_token())
+  }
+  arr
+}
+
+///|
+fn compare_tokens(brute : String, fast : String) -> String? {
+  try {
+    let b = read_all_tokens(brute)
+    let f = read_all_tokens(fast)
+    if b.length() != f.length() {
+      return Some("token count mismatch: \{b.length()} vs \{f.length()}")
+    }
+    for i in 0..<b.length() {
+      if b[i] != f[i] {
+        return Some("token mismatch at position \{i}")
+      }
+    }
+    None
+  } catch {
+    @checker.CheckError(msg) => Some("parse error: " + msg)
   }
 }
 
