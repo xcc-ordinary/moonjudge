@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "xcc-ordinary/moonjudge/runner"
+
+import {
+  "xcc-ordinary/moonjudge/checker",
+}
+
+// Values
+pub fn judge(RunResult, (String) -> Unit raise @checker.CheckError) -> @checker.Verdict
+
+pub async fn run(String, ArrayView[String], stdin? : String, timeout_ms? : Int32) -> RunResult
+
+// Errors
+
+// Types and methods
+pub struct RunResult {
+  exit_code : Int32
+  stdout : String
+  stderr : String
+  timed_out : Bool
+}
+
+// Type aliases
+
+// Traits

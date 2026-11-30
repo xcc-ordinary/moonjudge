@@ -1,0 +1,42 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "xcc-ordinary/moonjudge/checker"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn check_error(String) -> CheckError
+
+// Errors
+pub suberror CheckError {
+  CheckError(String)
+}
+
+// Types and methods
+pub struct InStream {
+  chars : Array[Char]
+  mut pos : Int32
+}
+pub fn InStream::ensure(Self, Bool, String) -> Unit raise CheckError
+pub fn InStream::eof(Self) -> Bool
+pub fn InStream::new(String) -> Self
+pub fn InStream::read_double(Self) -> Double raise CheckError
+pub fn InStream::read_eof(Self) -> Unit raise CheckError
+pub fn InStream::read_int(Self, min? : Int64, max? : Int64) -> Int64 raise CheckError
+pub fn InStream::read_line(Self) -> String raise CheckError
+pub fn InStream::read_token(Self) -> String raise CheckError
+pub fn InStream::skip_space(Self) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Verdict {
+  AC
+  WA(String)
+  TLE
+  RE(String)
+  CF(String)
+}
+
+// Type aliases
+
+// Traits
