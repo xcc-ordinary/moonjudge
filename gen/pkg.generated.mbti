@@ -9,6 +9,7 @@ package "xcc-ordinary/moonjudge/gen"
 pub struct Rng {
   mut state : UInt64
 }
+pub fn Rng::connected_graph(Self, Int32, Int64) -> Array[(Int64, Int64)]
 pub fn Rng::distinct_ints(Self, Int32, Int64, Int64) -> Array[Int64]
 pub fn Rng::new(UInt64) -> Self
 pub fn Rng::next_array(Self, Int32, Int64, Int64) -> Array[Int64]
