@@ -34,13 +34,18 @@ moon add xcc-ordinary/moonjudge
   `check_unordered_ints`（多重集）、`check_permutation`（1..n）、`check_yes_no`、
   `check_token`、`check_double`/`check_doubles`/`check_double_sequence`（绝对/相对容差）、
   `check_sorted`（非递减）、`check_unordered_doubles`（容差多重集）、
-  `check_tokens`（字符串序列，可选大小写不敏感）。
-- **`gen`** —— 可复现 `Rng`（xorshift64*）：`next_int`、`next_array`、`permutation`。
+  `check_tokens`（字符串序列，可选大小写不敏感）、`check_set_ints`（互异集合）、
+  `check_lines`（严格按行比对）。
+- **`gen`** —— 可复现 `Rng`（xorshift64*）：`next_int`、`next_array`、`permutation`、
+  `next_double`、`shuffle`、`distinct_ints`（无放回采样，O(k) 内存）、
+  `tree`（随机带标号树，边序与方向均打乱，无结构偏置）。
 - **`runner`** —— 异步子进程执行：stdin 喂入、stdout/stderr 捕获、超时终止、判定映射。
 - **`stress`** —— 可复现对拍循环（`stress_inprocess`），四种比较模式
   （Exact / Ints / UnorderedInts / Doubles(eps)），返回首个反例及其种子以便复现。
-- **`cmd/moonjudge`** —— CLI：`demo` / `judge` / `stress` / `batch`。`judge` 支持
-  `--answer` 对参考答案评测；`batch` 遍历目录批量评测；反例落盘 `moonjudge-failure/`。
+- **`cmd/moonjudge`** —— CLI：`demo` / `judge` / `stress` / `batch` / `gen`。`judge` 支持
+  `--answer` 对参考答案评测；`batch` 遍历目录批量评测；`gen` 批量生成 `NNN.in`
+  （加 `--answer "CMD"` 同时产出 `NNN.ans`），与 `batch` 形成造题→评测闭环；
+  反例落盘 `moonjudge-failure/`。
 
 ## 环境要求
 
@@ -51,8 +56,8 @@ moon add xcc-ordinary/moonjudge
 ## 快速开始
 
 ```bash
-moon test --target wasm          # 全量回归（87 测试）
-moon test --target wasm-gc       # 纯逻辑包（78 测试）
+moon test --target wasm          # 全量回归（97 测试）
+moon test --target wasm-gc       # 纯逻辑包（88 测试）
 
 # 自包含演示：抓出植入 bug 并保存反例
 moon run --target wasm cmd/moonjudge -- demo
@@ -65,6 +70,9 @@ moon run --target wasm cmd/moonjudge -- stress --gen "gen.exe" --brute "brute.ex
 
 # 批量评测目录（每个用例 case.in + case.ans）
 moon run --target wasm cmd/moonjudge -- batch --prog "sol.exe" --tests ./tests --checker ints
+
+# 批量造数据：NNN.in（加 --answer 同时产出 NNN.ans），可直接交给 batch
+moon run --target wasm cmd/moonjudge -- gen --gen "gen.exe" --answer "brute.exe" --count 20 --seed 42 --out ./tests
 ```
 
 `wasm` 目标经 `moonrun` 开箱即用，可 spawn 真实操作系统进程，无需 C 编译器；
@@ -91,7 +99,7 @@ check_unordered_ints:  30000 ints (reversed) in ~0.003s
 
 ## 验证
 
-- wasm 全量 **87 测试通过**，wasm-gc 纯逻辑 **78** 通过。
+- wasm 全量 **97 测试通过**，wasm-gc 纯逻辑 **88** 通过。
 - CI（GitHub Actions）在每次 push/PR 时跑 check + build + 全量测试。
 - 故意构造的错误回归样例库覆盖每条严格整数/浮点规则。
 - 跨平台集成测试按操作系统选择 `cmd.exe` / `sh`。

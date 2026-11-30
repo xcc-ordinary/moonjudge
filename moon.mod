@@ -1,6 +1,6 @@
 name = "xcc-ordinary/moonjudge"
 
-version = "0.2.3"
+version = "0.3.0"
 
 repository = "https://github.com/xcc-ordinary/moonjudge"
 

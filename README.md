@@ -31,17 +31,22 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   (case-insensitive), `check_token` (exact), `check_double` / `check_doubles` /
   `check_double_sequence` (absolute/relative tolerance, testlib-style),
   `check_sorted` (nondecreasing integer sequence), `check_unordered_doubles`
-  (tolerance multiset), `check_tokens` (string sequence, optional case-insensitive).
+  (tolerance multiset), `check_tokens` (string sequence, optional case-insensitive),
+  `check_set_ints` (pairwise-distinct set), `check_lines` (strict line-by-line).
 - **`gen`** — seedable, reproducible `Rng` (xorshift64*) with `next_int(min, max)`,
-  `next_array`, and `permutation` (Fisher-Yates).
+  `next_array`, `permutation` (Fisher-Yates), `next_double`, `shuffle`,
+  `distinct_ints` (sampling without replacement, O(k) memory), and `tree`
+  (random labeled tree with shuffled edges — no structural bias).
 - **`runner`** — async subprocess execution with stdin feed, stdout/stderr capture,
   timeout kill, and verdict mapping (`judge`; spawn failures map to RE, not TLE).
 - **`stress`** — reproducible comparison loop (`stress_inprocess`) with four compare
   modes (`Exact` / `Ints` / `UnorderedInts` / `Doubles(eps)`); returns the first
   counterexample with its seed for exact replay.
-- **`cmd/moonjudge`** — CLI with `demo`, `judge`, `stress`, and `batch` subcommands. `judge`
-  validates format or, with `--answer FILE`, compares against a reference output
-  (a real local judge). Persists counterexamples to `moonjudge-failure/` for replay.
+- **`cmd/moonjudge`** — CLI with `demo`, `judge`, `stress`, `batch`, and `gen`
+  subcommands. `judge` validates format or, with `--answer FILE`, compares against
+  a reference output (a real local judge). `gen` batch-generates `NNN.in` cases
+  (optionally `NNN.ans` via `--answer "CMD"`) ready for `batch`. Persists
+  counterexamples to `moonjudge-failure/` for replay.
 - **`examples`** — dogfooding on real CSP-style problems: maximum subarray sum
   (all-negative Kadane bug) and lower_bound binary search (duplicate-element bug).
 
@@ -66,8 +71,8 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ## Quickstart
 
 ```bash
-moon test --target wasm          # full regression suite (87 tests)
-moon test --target wasm-gc       # pure-logic packages (78 tests)
+moon test --target wasm          # full regression suite (97 tests)
+moon test --target wasm-gc       # pure-logic packages (88 tests)
 
 # Self-contained demo: catches a planted bug and saves the counterexample.
 moon run --target wasm cmd/moonjudge -- demo
@@ -82,6 +87,10 @@ moon run --target wasm cmd/moonjudge -- stress \
 
 # Batch-judge a program over a directory of cases (case.in + case.ans).
 moon run --target wasm cmd/moonjudge -- batch --prog "sol.exe" --tests ./tests --checker ints
+
+# Generate a test directory: NNN.in (+ NNN.ans with --answer), ready for batch.
+moon run --target wasm cmd/moonjudge -- gen \
+  --gen "gen.exe" --answer "brute.exe" --count 20 --seed 42 --out ./tests
 ```
 
 The `wasm` target runs out of the box through `moonrun` and spawns real OS processes —
@@ -109,13 +118,13 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 | `gen` | Reproducible test-data generation |
 | `runner` | Subprocess execution, timeout, capture, verdict mapping |
 | `stress` | Reproducible brute-vs-fast comparison loop + counterexample capture |
-| `cmd/moonjudge` | CLI entry: `demo` / `judge` / `stress` / `batch` |
+| `cmd/moonjudge` | CLI entry: `demo` / `judge` / `stress` / `batch` / `gen` |
 | `examples` | Dogfooding: real CSP-style problem stress cases |
 | `probe` | Minimal subprocess capability probe |
 
 ## Verification
 
-- **87 tests passing** on `wasm` (full suite), **78** on `wasm-gc` (pure logic).
+- **97 tests passing** on `wasm` (full suite), **88** on `wasm-gc` (pure logic).
 - CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
@@ -186,6 +195,9 @@ matching testlib.h's `readInt` / `readLong` contract, reimplemented natively.
   `batch` `*.out` fallback, CHANGELOG.
 - [x] **0.2.3** — explicit CI build step (check → build → test); documented
   toolchain requirement (`moonc` >= 0.10.16).
+- [x] **0.3.0** — generator extensions (`next_double` / `shuffle` / `distinct_ints` /
+  random labeled `tree`), `check_set_ints` / `check_lines`, CLI `gen` subcommand
+  (test-directory generation, closes the gen → batch loop).
 - [ ] Future: more validators.
 
 ## License & origin

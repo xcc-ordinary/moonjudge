@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+- gen: `next_double` (uniform 53-bit fraction), `shuffle` (in-place Fisher-Yates),
+  `distinct_ints` (sampling without replacement, O(k) memory via swap map),
+  `tree` (random labeled tree; relabeled, edge order/orientation shuffled).
+- checkers: `check_set_ints` (pairwise-distinct set, rejects duplicates),
+  `check_lines` (strict line-by-line comparison, rejects extra/blank lines).
+- CLI: `gen` subcommand — batch-generate `NNN.in` cases with per-case seeds;
+  `--answer "CMD"` also writes `NNN.ans`, closing the gen → batch loop.
+- Tests: 97 (wasm) / 88 (wasm-gc), including tree connectivity and
+  sampling-uniqueness property tests.
+
 ## 0.2.3
 - CI: add an explicit `moon build --target wasm` step (check → build → test coverage).
 - Docs: state the minimum toolchain version (`moonc` >= 0.10.16) in both READMEs.
