@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1
+- Fix (acceptance review): `read_int` rejected most overflow tokens but wrapped
+  at the exact Int64 boundary — `9223372036854775808` was accepted as
+  `-9223372036854775808`. Accumulation now runs in the negative domain with an
+  exact cutoff, so beyond-Int64 integers are always rejected and the true
+  extremes (`9223372036854775807` / `-9223372036854775808`) still parse.
+- Regression tests at three levels: `read_int` boundary cases, composed
+  checkers (`check_int_sequence` / `check_ints` with widest bounds), and
+  `Ints` / `UnorderedInts` compare modes.
+- Tests: 127 (wasm) / 118 (wasm-gc).
+
 ## 0.5.0
 - stress: `Floats(eps)` compare mode — token-sequence comparison with float
   tolerance: identical tokens match, differing tokens match only when both are

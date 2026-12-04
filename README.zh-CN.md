@@ -61,8 +61,8 @@ moon add xcc-ordinary/moonjudge
 ## 快速开始
 
 ```bash
-moon test --target wasm          # 全量回归（120 测试）
-moon test --target wasm-gc       # 纯逻辑包（111 测试）
+moon test --target wasm          # 全量回归（127 测试）
+moon test --target wasm-gc       # 纯逻辑包（118 测试）
 
 # 自包含演示：抓出植入 bug 并保存反例
 moon run --target wasm cmd/moonjudge -- demo
@@ -107,7 +107,7 @@ check_unordered_ints:  30000 ints (reversed) in ~0.003s
 
 ## 验证
 
-- wasm 全量 **120 测试通过**，wasm-gc 纯逻辑 **111** 通过。
+- wasm 全量 **127 测试通过**，wasm-gc 纯逻辑 **118** 通过。
 - CI（GitHub Actions）在每次 push/PR 时跑 check + build + 全量测试。
 - 故意构造的错误回归样例库覆盖每条严格整数/浮点规则。
 - 跨平台集成测试按操作系统选择 `cmd.exe` / `sh`。

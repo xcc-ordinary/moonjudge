@@ -80,8 +80,8 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ## Quickstart
 
 ```bash
-moon test --target wasm          # full regression suite (120 tests)
-moon test --target wasm-gc       # pure-logic packages (111 tests)
+moon test --target wasm          # full regression suite (127 tests)
+moon test --target wasm-gc       # pure-logic packages (118 tests)
 
 # Self-contained demo: catches a planted bug and saves the counterexample.
 moon run --target wasm cmd/moonjudge -- demo
@@ -137,7 +137,7 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 
 ## Verification
 
-- **120 tests passing** on `wasm` (full suite), **111** on `wasm-gc` (pure logic).
+- **127 tests passing** on `wasm` (full suite), **118** on `wasm-gc` (pure logic).
 - CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
@@ -189,6 +189,9 @@ The corrected binary search (`a[mid] < target`) passes all 2000 rounds.
 Strict integer reading rejects: leading zeros (`007`), negative zero (`-0`),
 out-of-range values, missing token boundaries, and trailing garbage after EOF —
 matching testlib.h's `readInt` / `readLong` contract, reimplemented natively.
+Int64 overflow is rejected at the exact boundary (`9223372036854775808`,
+`-9223372036854775809`): accumulation runs in the negative domain so no
+out-of-range token can wrap around into an accepted negative value.
 
 ## Roadmap
 
@@ -216,6 +219,8 @@ matching testlib.h's `readInt` / `readLong` contract, reimplemented natively.
 - [x] **0.5.0** — `Floats(eps)` compare mode (token-wise float tolerance) + CLI
   `--checker floats` / `--eps`; `Rng::connected_graph` (connected simple graphs,
   sparse + dense); `check_double_bounds`.
+- [x] **0.5.1** — `read_int` rejects beyond-Int64 integers at the exact boundary
+  (acceptance-review fix); three-level overflow regression tests.
 - [ ] Future: more validators.
 
 ## License & origin
