@@ -74,10 +74,21 @@ pub fn Rng::permutation(self : Rng, n : Int32) -> Array[Int64] {
 ///|
 /// Return a uniform double in `[min, max)` using the top 53 random bits,
 /// so every representable fraction of the interval is equally likely.
+/// Aborts unless `min` and `max` are finite with `min <= max`. When
+/// `max - min` overflows to infinity, the value is interpolated without
+/// forming the span, so the result is always a finite in-range double.
 pub fn Rng::next_double(self : Rng, min : Double, max : Double) -> Double {
+  if !min.is_finite() || !max.is_finite() || max < min {
+    abort("next_double: require finite min <= max")
+  }
   let bits = self.next_u64() >> 11
   let frac = bits.to_double() / 9007199254740992.0
-  min + (max - min) * frac
+  let span = max - min
+  if span.is_finite() {
+    min + span * frac
+  } else {
+    min * (1.0 - frac) + max * frac
+  }
 }
 
 ///|
