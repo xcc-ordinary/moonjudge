@@ -174,7 +174,17 @@ fn dabs(x : Double) -> Double {
 }
 
 ///|
+/// Hardened tolerance test (same contract as checkers::double_close):
+/// non-finite operands are close only to themselves, a non-finite or negative
+/// eps never accepts, and an overflowing |a-b| is compared at half scale so
+/// inf <= inf can never inflate the tolerance into a false match.
 fn close_enough(a : Double, b : Double, eps : Double) -> Bool {
+  if !a.is_finite() || !b.is_finite() {
+    return a == b
+  }
+  if !eps.is_finite() || eps < 0.0 {
+    return false
+  }
   let diff = dabs(a - b)
   let mut scale = 1.0
   if dabs(a) > scale {
@@ -183,7 +193,11 @@ fn close_enough(a : Double, b : Double, eps : Double) -> Bool {
   if dabs(b) > scale {
     scale = dabs(b)
   }
-  diff <= eps * scale
+  if diff.is_finite() {
+    diff <= eps * scale
+  } else {
+    dabs(a / 2.0 - b / 2.0) <= (eps / 2.0) * scale
+  }
 }
 
 ///|
