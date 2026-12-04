@@ -28,6 +28,8 @@ pub fn check_set_ints(String, Int32) -> Unit raise @checker.CheckError
 
 pub fn check_sorted(String) -> Unit raise @checker.CheckError
 
+pub fn check_spanning_tree(String, Int64) -> Unit raise @checker.CheckError
+
 pub fn check_token(String, String) -> Unit raise @checker.CheckError
 
 pub fn check_tokens(String, ArrayView[String], ignore_case? : Bool) -> Unit raise @checker.CheckError
