@@ -28,8 +28,16 @@ pub fn Rng::next_u64(self : Rng) -> UInt64 {
 /// Return an integer in the inclusive range `[min, max]`.
 /// Uses modulo mapping; the bias is negligible for typical test ranges.
 pub fn Rng::next_int(self : Rng, min : Int64, max : Int64) -> Int64 {
-  let span = (max - min + 1L).reinterpret_as_uint64()
-  min + (self.next_u64() % span).reinterpret_as_int64()
+  if max < min {
+    abort("next_int: max must be >= min")
+  }
+  // Unsigned span survives the full Int64 range (max - min + 1 wraps to 0).
+  let span = (max - min).reinterpret_as_uint64() + 1UL
+  if span == 0UL {
+    // Every 64-bit pattern is a valid sample of the full range.
+    return self.next_u64().reinterpret_as_int64()
+  }
+  (min.reinterpret_as_uint64() + self.next_u64() % span).reinterpret_as_int64()
 }
 
 ///|
@@ -95,18 +103,30 @@ pub fn Rng::distinct_ints(
   min : Int64,
   max : Int64,
 ) -> Array[Int64] {
-  let span = max - min + 1L
-  if k < 0 || k.to_int64() > span {
+  if max < min {
+    abort("distinct_ints: max must be >= min")
+  }
+  let span = (max - min).reinterpret_as_uint64() + 1UL
+  if k < 0 || (span != 0UL && k.to_int64().reinterpret_as_uint64() > span) {
     abort("distinct_ints: k out of range")
   }
-  let swaps : Map[Int64, Int64] = Map([])
+  // Unsigned offsets keep the virtual Fisher-Yates correct even when the
+  // range covers all 2^64 values (span wraps to 0).
+  let swaps : Map[UInt64, UInt64] = Map([])
   let out : Array[Int64] = []
+  let base = min.reinterpret_as_uint64()
   for i in 0..<k {
-    let ii = i.to_int64()
-    let j = self.next_int(ii, span - 1L)
+    let ii = i.to_int64().reinterpret_as_uint64()
+    let remain = span - ii
+    // remain == 0 only for the first draw of the full 2^64 range.
+    let j = if remain == 0UL {
+      self.next_u64()
+    } else {
+      ii + self.next_u64() % remain
+    }
     let vi = swaps.get(ii).unwrap_or(ii)
     let vj = swaps.get(j).unwrap_or(j)
-    out.push(min + vj)
+    out.push((base + vj).reinterpret_as_int64())
     swaps[j] = vi
   }
   out
