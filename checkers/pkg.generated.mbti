@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn check_dag(String, Int64, Int64) -> Unit raise @checker.CheckError
+
 pub fn check_double(String, Double, eps? : Double) -> Unit raise @checker.CheckError
 
 pub fn check_double_bounds(String, Double, Double) -> Unit raise @checker.CheckError
