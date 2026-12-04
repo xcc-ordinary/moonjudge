@@ -38,13 +38,16 @@ fn print_usage() -> Unit {
   )
   println("  moonjudge stress --gen \"CMD\" --brute \"CMD\" --fast \"CMD\"")
   println(
-    "                   [--rounds N] [--seed S] [--checker MODE] [--timeout MS] [--eps E]",
+    "                   [--rounds N] [--seed S] [--checker MODE] [--timeout MS] [--eps E] [--shrink]",
   )
   println(
     "      Stress-test fast vs brute; the generator receives the round seed",
   )
   println(
     "      as its last argument. Saves the first counterexample for replay.",
+  )
+  println(
+    "      --shrink also minimizes the counterexample input (input.min).",
   )
   println("  moonjudge batch --prog \"CMD\" --tests DIR")
   println(
@@ -217,7 +220,7 @@ async fn demo() -> Unit {
 }
 
 ///|
-async fn save_failure(f : @stress.Failure) -> Unit {
+async fn save_failure(f : @stress.Failure, min_input? : String) -> Unit {
   let dir = "moonjudge-failure/\{f.seed}"
   @fs.mkdir(dir, recursive=true, allow_existing=true)
   @fs.write_text(dir + "/input.txt", f.input)
@@ -225,6 +228,10 @@ async fn save_failure(f : @stress.Failure) -> Unit {
   @fs.write_text(dir + "/fast.txt", f.fast_out)
   @fs.write_text(dir + "/seed.txt", "\{f.seed}")
   @fs.write_text(dir + "/reason.txt", f.reason)
+  match min_input {
+    Some(m) => @fs.write_text(dir + "/input.min", m)
+    None => ()
+  }
   println("Saved counterexample to \{dir}/ (replay with the seed).")
 }
 
@@ -309,6 +316,43 @@ fn run_failure(label : String, r : @runner.RunResult) -> String? {
   } else {
     None
   }
+}
+
+///|
+/// External-program counterpart of `shrink_inprocess`: greedy line deletion,
+/// re-running brute and fast per candidate. A candidate whose execution fails
+/// (TLE/RE) is never accepted, so minimization cannot manufacture a new bug.
+async fn shrink_external(
+  bp : String,
+  ba : Array[String],
+  fp : String,
+  fa : Array[String],
+  timeout : Int32,
+  mode : @stress.CompareMode,
+  input : String,
+) -> String {
+  let mut cur = @stress.split_lines(input)
+  let mut i = 0
+  while i < cur.length() {
+    let cand : Array[String] = []
+    for j in 0..<cur.length() {
+      if j != i {
+        cand.push(cur[j])
+      }
+    }
+    let text = @stress.join_lines(cand)
+    let br = @runner.run(bp, ba, stdin=text, timeout_ms=timeout)
+    let fr = @runner.run(fp, fa, stdin=text, timeout_ms=timeout)
+    let ok = run_failure("brute", br) is None &&
+      run_failure("fast", fr) is None &&
+      @stress.compare(br.stdout, fr.stdout, mode) is Some(_)
+    if ok {
+      cur = cand
+    } else {
+      i = i + 1
+    }
+  }
+  @stress.join_lines(cur)
 }
 
 ///|
@@ -404,7 +448,15 @@ async fn stress_cli(args : Array[String]) -> Unit {
           reason,
         }
         println("Counterexample at round \{i} (seed=\{s}): \{reason}")
-        save_failure(f)
+        if args.contains("--shrink") {
+          let min = shrink_external(bp, ba, fp, fa, timeout, mode, input)
+          println(
+            "Minimized input: \{input.length()} -> \{min.length()} chars (input.min).",
+          )
+          save_failure(f, min_input=min)
+        } else {
+          save_failure(f)
+        }
         return
       }
       None => ()

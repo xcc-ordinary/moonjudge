@@ -4,6 +4,12 @@ package "xcc-ordinary/moonjudge/stress"
 // Values
 pub fn compare(String, String, CompareMode) -> String?
 
+pub fn join_lines(Array[String]) -> String
+
+pub fn shrink_inprocess((String) -> String, (String) -> String, CompareMode, String) -> String
+
+pub fn split_lines(String) -> Array[String]
+
 pub fn stress_inprocess(Int32, UInt64, (UInt64) -> String, (String) -> String, (String) -> String, CompareMode) -> Failure?
 
 // Errors
