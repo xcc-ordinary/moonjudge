@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.0
+- Fix (self-audit): `Rng::next_int` trapped with "remainder by zero" on the full
+  Int64 range (span wraps to 0); unsigned span arithmetic now samples the whole
+  2^64 range, and `max < min` aborts with a clear message.
+- Fix (self-audit): `Rng::distinct_ints` wrapped its span on extreme ranges;
+  rewritten with unsigned offsets (same draw sequence for normal ranges).
+- Fix (self-audit): `read_line` dropped every embedded '\r'; now only the CR of
+  a CRLF pair is stripped, so lone-CR content is no longer silently accepted.
+- stress: `shrink_inprocess` — greedy line-deletion minimization (delta
+  debugging) of a counterexample; `split_lines` / `join_lines` helpers.
+- CLI: `stress --shrink` minimizes the found counterexample with external
+  programs (execution failures never accepted as deletions) and saves
+  `input.min` next to the archived counterexample.
+- checkers: `check_spanning_tree` — validates n-1 edges forming a spanning tree
+  on 1..n (range, self-loop, cycle/duplicate and trailing-garbage rejection).
+- Tests: 146 (wasm) / 137 (wasm-gc).
+
 ## 0.5.1
 - Fix (acceptance review): `read_int` rejected most overflow tokens but wrapped
   at the exact Int64 boundary — `9223372036854775808` was accepted as

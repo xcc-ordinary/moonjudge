@@ -34,7 +34,8 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   (tolerance multiset), `check_tokens` (string sequence, optional case-insensitive),
   `check_set_ints` (pairwise-distinct set), `check_lines` (strict line-by-line),
   `check_int_matrix` (rows × cols grid with bounds and cell-position errors),
-  `check_double_bounds` (strict double sequence within inclusive bounds).
+  `check_double_bounds` (strict double sequence within inclusive bounds),
+  `check_spanning_tree` (n-1 edges forming a tree on 1..n, union-find).
 - **`gen`** — seedable, reproducible `Rng` (xorshift64*) with `next_int(min, max)`,
   `next_array`, `permutation` (Fisher-Yates), `next_double`, `shuffle`,
   `distinct_ints` (sampling without replacement, O(k) memory), `next_string`
@@ -47,7 +48,10 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   modes (`Exact` / `Ints` / `UnorderedInts` / `Doubles(eps)` / `Tokens` /
   `Floats(eps)`); `Floats` compares token sequences with float tolerance, so mixed
   output like `Case #1: 3.14159` works. Returns the
-  first counterexample with its seed for exact replay. The external CLI loop also
+  first counterexample with its seed for exact replay. `shrink_inprocess`
+  minimizes a counterexample by greedy line deletion; the CLI exposes it as
+  `stress --shrink`, saving `input.min` beside the archived counterexample.
+  The external CLI loop also
   detects generator/brute/fast timeouts (TLE) and execution errors (RE) and reports
   them as the failure reason instead of silently comparing empty output.
 - **`cmd/moonjudge`** — CLI with `demo`, `judge`, `stress`, `batch`, and `gen`
@@ -80,8 +84,8 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ## Quickstart
 
 ```bash
-moon test --target wasm          # full regression suite (127 tests)
-moon test --target wasm-gc       # pure-logic packages (118 tests)
+moon test --target wasm          # full regression suite (146 tests)
+moon test --target wasm-gc       # pure-logic packages (137 tests)
 
 # Self-contained demo: catches a planted bug and saves the counterexample.
 moon run --target wasm cmd/moonjudge -- demo
@@ -137,7 +141,7 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 
 ## Verification
 
-- **127 tests passing** on `wasm` (full suite), **118** on `wasm-gc` (pure logic).
+- **146 tests passing** on `wasm` (full suite), **137** on `wasm-gc` (pure logic).
 - CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
@@ -192,6 +196,8 @@ matching testlib.h's `readInt` / `readLong` contract, reimplemented natively.
 Int64 overflow is rejected at the exact boundary (`9223372036854775808`,
 `-9223372036854775809`): accumulation runs in the negative domain so no
 out-of-range token can wrap around into an accepted negative value.
+`read_line` strips only the CR of a CRLF pair; an embedded lone CR is content
+and must match the reference line exactly.
 
 ## Roadmap
 
@@ -221,6 +227,9 @@ out-of-range token can wrap around into an accepted negative value.
   sparse + dense); `check_double_bounds`.
 - [x] **0.5.1** — `read_int` rejects beyond-Int64 integers at the exact boundary
   (acceptance-review fix); three-level overflow regression tests.
+- [x] **0.6.0** — self-audit fixes (full-Int64-range sampling, `read_line` CR
+  strictness); counterexample minimization (`shrink_inprocess`, `--shrink`);
+  `check_spanning_tree`.
 - [ ] Future: more validators.
 
 ## License & origin
