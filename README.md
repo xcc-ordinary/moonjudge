@@ -36,13 +36,17 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   `check_int_matrix` (rows × cols grid with bounds and cell-position errors),
   `check_double_bounds` (strict double sequence within inclusive bounds),
   `check_spanning_tree` (n-1 edges forming a tree on 1..n, union-find),
-  `check_simple_graph` (exactly m edges, no self loops or duplicates).
+  `check_simple_graph` (exactly m edges, no self loops or duplicates),
+  `check_dag` (exactly m edges, acyclic via Kahn topological sort).
+  Tolerance comparison (`double_close`) is overflow-safe: non-finite operands
+  or eps never inflate `inf <= inf` into a false match.
 - **`gen`** — seedable, reproducible `Rng` (xorshift64*) with `next_int(min, max)`,
   `next_array`, `permutation` (Fisher-Yates), `next_double`, `shuffle`,
   `distinct_ints` (sampling without replacement, O(k) memory), `next_string`
   (custom alphabet), `tree` (random labeled tree with shuffled edges —
-  no structural bias), and `connected_graph` (random connected simple graph
-  with exactly m edges; sparse sampling or dense complement, always connected).
+  no structural bias), `connected_graph` (random connected simple graph
+  with exactly m edges; sparse sampling or dense complement, always connected),
+  and `dag` (random DAG with exactly m edges via a hidden topological order).
 - **`runner`** — async subprocess execution with stdin feed, stdout/stderr capture,
   timeout kill, and verdict mapping (`judge`; spawn failures map to RE, not TLE).
 - **`stress`** — reproducible comparison loop (`stress_inprocess`) with six compare
@@ -89,8 +93,8 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ## Quickstart
 
 ```bash
-moon test --target wasm          # full regression suite (158 tests)
-moon test --target wasm-gc       # pure-logic packages (146 tests)
+moon test --target wasm          # full regression suite (176 tests)
+moon test --target wasm-gc       # pure-logic packages (164 tests)
 
 # Self-contained demo: catches a planted bug and saves the counterexample.
 moon run --target wasm cmd/moonjudge -- demo
@@ -146,7 +150,7 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 
 ## Verification
 
-- **158 tests passing** on `wasm` (full suite), **146** on `wasm-gc` (pure logic).
+- **176 tests passing** on `wasm` (full suite), **164** on `wasm-gc` (pure logic).
 - CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
@@ -238,6 +242,9 @@ and must match the reference line exactly.
 - [x] **0.7.0** — CLI self-audit fixes (`--seed` validation, quote-aware
   command splitting, judge tokens/floats guard); token-level shrink +
   two-stage `--shrink`; `batch --stop-on-first-failure`; `check_simple_graph`.
+- [x] **0.8.0** — overflow-safe float tolerance (`double_close` / `close_enough`),
+  `next_double` bounds validation + overflow-safe spans; `Rng::dag` and
+  `check_dag` (Kahn cycle detection).
 - [ ] Future: more validators.
 
 ## License & origin

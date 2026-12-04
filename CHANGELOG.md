@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0
+- Fix (self-audit): `double_close` accepted any output against a non-finite
+  expected value (`inf <= inf`), and two finite opposite-sign extremes whose
+  difference overflows could compare equal to an overflowing tolerance.
+  Non-finite operands are now close only to themselves, non-finite/negative
+  eps never accepts, and an overflowing difference is compared at half scale.
+- Fix (self-audit): the stress comparator's `close_enough` (Doubles / Floats
+  modes) received the same hardening.
+- Fix (self-audit): `Rng::next_double` silently sampled reversed ranges and
+  produced NaN/infinity when `max - min` overflowed; it now aborts on
+  non-finite or reversed bounds and interpolates without forming the span
+  when the span overflows (normal ranges are bit-identical).
+- gen: `Rng::dag(n, m)` — random DAG with exactly m edges via a hidden random
+  topological order (forward edges only); sparse sampling / dense complement,
+  distinct edges, shuffled order, reproducible.
+- checkers: `check_dag` — validates exactly m edges of a DAG on 1..n (range,
+  self-loop, duplicate directed edge, cycle detection via Kahn's algorithm,
+  trailing-garbage rejection); O(m) memory.
+- Tests: 176 (wasm) / 164 (wasm-gc).
+
 ## 0.7.0
 - Fix (self-audit): `--seed` no longer silently falls back to 42 on invalid
   input; stress/gen reject it with a clear message.

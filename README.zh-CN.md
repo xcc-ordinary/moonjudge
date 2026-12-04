@@ -38,11 +38,14 @@ moon add xcc-ordinary/moonjudge
   `check_lines`（严格按行比对）、`check_int_matrix`（rows×cols 矩阵，含边界与单元格定位报错）、
   `check_double_bounds`（严格浮点序列且全部值落在闭区间内）、
   `check_spanning_tree`（1..n 上 n-1 条边构成生成树，并查集判环/重边）、
-  `check_simple_graph`（恰 m 条边的简单无向图，拒自环/重边/越界）。
+  `check_simple_graph`（恰 m 条边的简单无向图，拒自环/重边/越界）、
+  `check_dag`（恰 m 条边的有向无环图，Kahn 拓扑排序判环）。
+  容差比较（`double_close`）溢出安全：非有限操作数或 eps 不会借 `inf <= inf` 误判通过。
 - **`gen`** —— 可复现 `Rng`（xorshift64*）：`next_int`、`next_array`、`permutation`、
   `next_double`、`shuffle`、`distinct_ints`（无放回采样，O(k) 内存）、
   `next_string`（可自定义字符集）、`tree`（随机带标号树，边序与方向均打乱，无结构偏置）、
-  `connected_graph`（恰含 m 条边的随机连通简单图，稀疏采样/稠密补集两种路径，保证连通）。
+  `connected_graph`（恰含 m 条边的随机连通简单图，稀疏采样/稠密补集两种路径，保证连通）、
+  `dag`（隐藏随机拓扑序 + 前向边，恰含 m 条边的随机 DAG）。
 - **`runner`** —— 异步子进程执行：stdin 喂入、stdout/stderr 捕获、超时终止、判定映射。
 - **`stress`** —— 可复现对拍循环（`stress_inprocess`），六种比较模式
   （Exact / Ints / UnorderedInts / Doubles(eps) / Tokens / Floats(eps)）；
@@ -66,8 +69,8 @@ moon add xcc-ordinary/moonjudge
 ## 快速开始
 
 ```bash
-moon test --target wasm          # 全量回归（158 测试）
-moon test --target wasm-gc       # 纯逻辑包（146 测试）
+moon test --target wasm          # 全量回归（176 测试）
+moon test --target wasm-gc       # 纯逻辑包（164 测试）
 
 # 自包含演示：抓出植入 bug 并保存反例
 moon run --target wasm cmd/moonjudge -- demo
@@ -112,7 +115,7 @@ check_unordered_ints:  30000 ints (reversed) in ~0.003s
 
 ## 验证
 
-- wasm 全量 **158 测试通过**，wasm-gc 纯逻辑 **146** 通过。
+- wasm 全量 **176 测试通过**，wasm-gc 纯逻辑 **164** 通过。
 - CI（GitHub Actions）在每次 push/PR 时跑 check + build + 全量测试。
 - 故意构造的错误回归样例库覆盖每条严格整数/浮点规则。
 - 跨平台集成测试按操作系统选择 `cmd.exe` / `sh`。
