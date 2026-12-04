@@ -97,9 +97,9 @@ fn parse_positive(s : String) -> Int32? {
 }
 
 ///|
-fn parse_seed(s : String) -> UInt64 {
-  @string.parse_uint64(s) catch {
-    _ => 42UL
+fn parse_seed(s : String) -> UInt64? {
+  Some(@string.parse_uint64(s)) catch {
+    _ => None
   }
 }
 
@@ -129,12 +129,28 @@ fn parse_mode(s : String, eps : Double) -> @stress.CompareMode {
 
 ///|
 fn split_cmd(s : String) -> (String, Array[String]) {
+  // Quote-aware: double quotes group spaces into one argument and are removed.
   let parts : Array[String] = []
-  for tok in s.split(" ") {
-    let t = tok.trim()
-    if !t.is_empty() {
-      parts.push(t.to_owned())
+  let buf : Array[Char] = []
+  let mut in_quote = false
+  let mut has = false
+  for c in s.to_array() {
+    if c == '"' {
+      in_quote = !in_quote
+      has = true
+    } else if c == ' ' && !in_quote {
+      if has {
+        parts.push(String::from_array(buf))
+        buf.clear()
+        has = false
+      }
+    } else {
+      buf.push(c)
+      has = true
     }
+  }
+  if has {
+    parts.push(String::from_array(buf))
   }
   if parts.length() == 0 {
     return ("", [])
@@ -267,6 +283,12 @@ async fn judge_cli(args : Array[String]) -> Unit {
     Some(file) => Some(@fs.read_text(file))
     None => None
   }
+  if answer is None &&
+     (mode is @stress.CompareMode::Tokens ||
+      mode is @stress.CompareMode::Floats(_)) {
+    println("judge: --checker tokens/floats requires --answer FILE")
+    return
+  }
   let r = @runner.run(p, a, stdin=input, timeout_ms=timeout)
   let check : (String) -> Unit raise @checker.CheckError = match answer {
     Some(exp) =>
@@ -373,7 +395,13 @@ async fn stress_cli(args : Array[String]) -> Unit {
       return
     }
   }
-  let seed = parse_seed(get_opt(args, "--seed").unwrap_or("42"))
+  let seed = match parse_seed(get_opt(args, "--seed").unwrap_or("42")) {
+    Some(v) => v
+    None => {
+      println("--seed must be a non-negative integer (UInt64)")
+      return
+    }
+  }
   let eps = match parse_eps(get_opt(args, "--eps").unwrap_or("1e-6")) {
     Some(e) => e
     None => {
@@ -568,7 +596,13 @@ async fn gen_cli(args : Array[String]) -> Unit {
       return
     }
   }
-  let seed = parse_seed(get_opt(args, "--seed").unwrap_or("42"))
+  let seed = match parse_seed(get_opt(args, "--seed").unwrap_or("42")) {
+    Some(v) => v
+    None => {
+      println("--seed must be a non-negative integer (UInt64)")
+      return
+    }
+  }
   let out = get_opt(args, "--out").unwrap_or("moonjudge-tests")
   let answer_cmd = get_opt(args, "--answer")
   @fs.mkdir(out, recursive=true, allow_existing=true)
