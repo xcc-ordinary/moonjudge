@@ -162,21 +162,26 @@ pub fn InStream::read_token(self : InStream) -> String raise CheckError {
 }
 
 ///|
-/// Read a single line up to `\n`, stripping `\r` (testlib `readLine`).
+/// Read a single line up to `\n`, stripping only the CR of a CRLF pair
+/// (testlib `readLine`); an embedded lone CR is content.
 pub fn InStream::read_line(self : InStream) -> String raise CheckError {
   if self.eof() {
     raise CheckError("expected line, found EOF")
   }
   let buf : Array[Char] = []
+  let mut ended_nl = false
   while self.pos < self.chars.length() {
     let c = self.chars[self.pos]
     self.advance()
     if c == '\n' {
+      ended_nl = true
       break
     }
-    if c != '\r' {
-      buf.push(c)
-    }
+    buf.push(c)
+  }
+  // Strip only the CR of a CRLF pair; an embedded lone CR is content.
+  if ended_nl && buf.length() > 0 && buf[buf.length() - 1] == '\r' {
+    ignore(buf.pop())
   }
   String::from_array(buf)
 }
