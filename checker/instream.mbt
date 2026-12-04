@@ -84,9 +84,15 @@ pub fn InStream::read_int(
     neg = c0 == '-'
     p = p + 1
   }
+  // Accumulate in the negative domain: the magnitude of the Int64 minimum
+  // (9223372036854775808) is not representable as a positive Int64, so a
+  // positive accumulator would wrap around at the exact boundary and accept
+  // out-of-range tokens (e.g. 9223372036854775808) as ordinary negatives.
   let mut value : Int64 = 0L
   let mut digits = 0
   let mut first_digit : Char = '0'
+  let cutoff = -922337203685477580L
+  let limit_digit = if neg { 8L } else { 7L }
   while p < n {
     let c = self.chars[p]
     if !c.is_ascii_digit() {
@@ -95,10 +101,11 @@ pub fn InStream::read_int(
     if digits == 0 {
       first_digit = c
     }
-    if value > 922337203685477580L {
+    let d = (c.to_int() - 48).to_int64()
+    if value < cutoff || (value == cutoff && d > limit_digit) {
       raise CheckError("integer overflow")
     }
-    value = value * 10L + (c.to_int() - 48).to_int64()
+    value = value * 10L - d
     digits = digits + 1
     p = p + 1
   }
@@ -109,11 +116,11 @@ pub fn InStream::read_int(
   if digits > 1 && first_digit == '0' {
     raise CheckError("leading zeros are not allowed")
   }
-  if neg {
-    value = -value
-  }
   if neg && value == 0L {
     raise CheckError("negative zero is not allowed")
+  }
+  if !neg {
+    value = -value
   }
   if p < n && !self.chars[p].is_ascii_whitespace() {
     raise CheckError("integer must be followed by whitespace or EOF")

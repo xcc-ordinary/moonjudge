@@ -104,6 +104,35 @@ test "read_int rejects overflow" {
 }
 
 ///|
+test "read_int rejects beyond-Int64 integers at the exact boundary" {
+  for tok in [
+    "9223372036854775808",
+    "9223372036854775809",
+    "-9223372036854775809",
+    "18446744073709551616",
+  ] {
+    let s = @checker.InStream::new(tok)
+    assert_eq(
+      raised(() => {
+        let _ = s.read_int()
+        ()
+      }),
+      true,
+    )
+  }
+}
+
+///|
+test "read_int accepts the exact Int64 extremes" {
+  let hi = @checker.InStream::new("9223372036854775807")
+  assert_eq(hi.read_int(), 9223372036854775807L)
+  let lo = @checker.InStream::new("-9223372036854775808")
+  assert_eq(lo.read_int(), -9223372036854775808L)
+  let plus = @checker.InStream::new("+9223372036854775807")
+  assert_eq(plus.read_int(), 9223372036854775807L)
+}
+
+///|
 test "read_token skips whitespace" {
   let s = @checker.InStream::new("  hello\tworld\n")
   assert_eq(s.read_token(), "hello")
