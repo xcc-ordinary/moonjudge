@@ -47,11 +47,11 @@ fn print_usage() -> Unit {
     "      as its last argument. Saves the first counterexample for replay.",
   )
   println(
-    "      --shrink also minimizes the counterexample input (input.min).",
+    "      --shrink minimizes the counterexample (lines, then tokens) into input.min.",
   )
   println("  moonjudge batch --prog \"CMD\" --tests DIR")
   println(
-    "                  [--checker MODE] [--timeout MS] [--eps E]",
+    "                  [--checker MODE] [--timeout MS] [--eps E] [--stop-on-first-failure]",
   )
   println(
     "      Judge a program over every DIR/*.in case against its DIR/*.ans or *.out.",
@@ -341,7 +341,8 @@ fn run_failure(label : String, r : @runner.RunResult) -> String? {
 }
 
 ///|
-/// External-program counterpart of `shrink_inprocess`: greedy line deletion,
+/// External-program counterpart of the in-process shrinkers: greedy deletion
+/// of lines (`tokenwise=false`) or whitespace tokens (`tokenwise=true`),
 /// re-running brute and fast per candidate. A candidate whose execution fails
 /// (TLE/RE) is never accepted, so minimization cannot manufacture a new bug.
 async fn shrink_external(
@@ -352,8 +353,13 @@ async fn shrink_external(
   timeout : Int32,
   mode : @stress.CompareMode,
   input : String,
+  tokenwise : Bool,
 ) -> String {
-  let mut cur = @stress.split_lines(input)
+  let mut cur = if tokenwise {
+    @stress.split_ws_tokens(input)
+  } else {
+    @stress.split_lines(input)
+  }
   let mut i = 0
   while i < cur.length() {
     let cand : Array[String] = []
@@ -362,7 +368,11 @@ async fn shrink_external(
         cand.push(cur[j])
       }
     }
-    let text = @stress.join_lines(cand)
+    let text = if tokenwise {
+      @stress.join_ws_tokens(cand)
+    } else {
+      @stress.join_lines(cand)
+    }
     let br = @runner.run(bp, ba, stdin=text, timeout_ms=timeout)
     let fr = @runner.run(fp, fa, stdin=text, timeout_ms=timeout)
     let ok = run_failure("brute", br) is None &&
@@ -374,7 +384,11 @@ async fn shrink_external(
       i = i + 1
     }
   }
-  @stress.join_lines(cur)
+  if tokenwise {
+    @stress.join_ws_tokens(cur)
+  } else {
+    @stress.join_lines(cur)
+  }
 }
 
 ///|
@@ -477,7 +491,13 @@ async fn stress_cli(args : Array[String]) -> Unit {
         }
         println("Counterexample at round \{i} (seed=\{s}): \{reason}")
         if args.contains("--shrink") {
-          let min = shrink_external(bp, ba, fp, fa, timeout, mode, input)
+          let mut min = shrink_external(
+            bp, ba, fp, fa, timeout, mode, input, false,
+          )
+          // Second, finer stage: token deletion (whitespace-insensitive modes).
+          if !(mode is @stress.CompareMode::Exact) {
+            min = shrink_external(bp, ba, fp, fa, timeout, mode, min, true)
+          }
           println(
             "Minimized input: \{input.length()} -> \{min.length()} chars (input.min).",
           )
@@ -550,7 +570,13 @@ async fn batch_cli(args : Array[String]) -> Unit {
             let v = @runner.judge(r, check)
             match v {
               @checker.Verdict::AC => ac = ac + 1
-              _ => ()
+              _ => {
+                if args.contains("--stop-on-first-failure") {
+                  println("\{base}: \{verdict_string(v)}")
+                  println("\{ac}/\{total} AC (stopped at first failure)")
+                  return
+                }
+              }
             }
             println("\{base}: \{verdict_string(v)}")
           }
