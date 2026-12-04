@@ -11,7 +11,17 @@ fn dabs(x : Double) -> Double {
 
 ///|
 /// Tolerance test: |a-b| <= eps * max(1, |a|, |b|).
+/// Non-finite operands are close only to themselves (NaN to nothing); a
+/// non-finite or negative eps never accepts. When |a-b| overflows to infinity
+/// (finite operands of opposite sign), both sides are halved before comparing,
+/// so two overflowing infinities can never mask a real mismatch.
 pub fn double_close(a : Double, b : Double, eps : Double) -> Bool {
+  if !a.is_finite() || !b.is_finite() {
+    return a == b
+  }
+  if !eps.is_finite() || eps < 0.0 {
+    return false
+  }
   let diff = dabs(a - b)
   let mut scale = 1.0
   if dabs(a) > scale {
@@ -20,7 +30,12 @@ pub fn double_close(a : Double, b : Double, eps : Double) -> Bool {
   if dabs(b) > scale {
     scale = dabs(b)
   }
-  diff <= eps * scale
+  if diff.is_finite() {
+    diff <= eps * scale
+  } else {
+    // |a-b| overflowed: halve both sides (exact at these magnitudes).
+    dabs(a / 2.0 - b / 2.0) <= (eps / 2.0) * scale
+  }
 }
 
 ///|
