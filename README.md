@@ -35,7 +35,8 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   `check_set_ints` (pairwise-distinct set), `check_lines` (strict line-by-line),
   `check_int_matrix` (rows × cols grid with bounds and cell-position errors),
   `check_double_bounds` (strict double sequence within inclusive bounds),
-  `check_spanning_tree` (n-1 edges forming a tree on 1..n, union-find).
+  `check_spanning_tree` (n-1 edges forming a tree on 1..n, union-find),
+  `check_simple_graph` (exactly m edges, no self loops or duplicates).
 - **`gen`** — seedable, reproducible `Rng` (xorshift64*) with `next_int(min, max)`,
   `next_array`, `permutation` (Fisher-Yates), `next_double`, `shuffle`,
   `distinct_ints` (sampling without replacement, O(k) memory), `next_string`
@@ -49,8 +50,10 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   `Floats(eps)`); `Floats` compares token sequences with float tolerance, so mixed
   output like `Case #1: 3.14159` works. Returns the
   first counterexample with its seed for exact replay. `shrink_inprocess`
-  minimizes a counterexample by greedy line deletion; the CLI exposes it as
-  `stress --shrink`, saving `input.min` beside the archived counterexample.
+  minimizes a counterexample by greedy line deletion, and
+  `shrink_tokens_inprocess` goes finer with token deletion; the CLI exposes
+  both as `stress --shrink` (lines, then tokens), saving `input.min` beside
+  the archived counterexample.
   The external CLI loop also
   detects generator/brute/fast timeouts (TLE) and execution errors (RE) and reports
   them as the failure reason instead of silently comparing empty output.
@@ -59,7 +62,9 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   a reference output (a real local judge); `--eps` sets the tolerance for the
   `doubles` / `floats` modes. `gen` batch-generates `NNN.in` cases
   (optionally `NNN.ans` via `--answer "CMD"`) ready for `batch`. Persists
-  counterexamples to `moonjudge-failure/` for replay.
+  counterexamples to `moonjudge-failure/` for replay. `batch
+  --stop-on-first-failure` stops at the first non-AC case; `judge --checker
+  tokens/floats` requires `--answer` (no silent accept).
 - **`examples`** — dogfooding on real CSP-style problems: maximum subarray sum
   (all-negative Kadane bug) and lower_bound binary search (duplicate-element bug).
 
@@ -84,8 +89,8 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ## Quickstart
 
 ```bash
-moon test --target wasm          # full regression suite (146 tests)
-moon test --target wasm-gc       # pure-logic packages (137 tests)
+moon test --target wasm          # full regression suite (158 tests)
+moon test --target wasm-gc       # pure-logic packages (146 tests)
 
 # Self-contained demo: catches a planted bug and saves the counterexample.
 moon run --target wasm cmd/moonjudge -- demo
@@ -141,7 +146,7 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 
 ## Verification
 
-- **146 tests passing** on `wasm` (full suite), **137** on `wasm-gc` (pure logic).
+- **158 tests passing** on `wasm` (full suite), **146** on `wasm-gc` (pure logic).
 - CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
@@ -230,6 +235,9 @@ and must match the reference line exactly.
 - [x] **0.6.0** — self-audit fixes (full-Int64-range sampling, `read_line` CR
   strictness); counterexample minimization (`shrink_inprocess`, `--shrink`);
   `check_spanning_tree`.
+- [x] **0.7.0** — CLI self-audit fixes (`--seed` validation, quote-aware
+  command splitting, judge tokens/floats guard); token-level shrink +
+  two-stage `--shrink`; `batch --stop-on-first-failure`; `check_simple_graph`.
 - [ ] Future: more validators.
 
 ## License & origin

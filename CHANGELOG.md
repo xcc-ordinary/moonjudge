@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0
+- Fix (self-audit): `--seed` no longer silently falls back to 42 on invalid
+  input; stress/gen reject it with a clear message.
+- Fix (self-audit): `split_cmd` is quote-aware, so commands with quoted
+  arguments containing spaces (e.g. `pwsh -Command "..."`) work.
+- Fix (self-audit): `judge --checker tokens/floats` without `--answer` now
+  errors instead of silently accepting any output.
+- stress: `shrink_tokens_inprocess` — token-level (finer than line) greedy
+  minimization for whitespace-insensitive modes; `split_ws_tokens` /
+  `join_ws_tokens` helpers.
+- CLI: `--shrink` now runs two stages (line deletion, then token deletion for
+  non-Exact modes); `batch --stop-on-first-failure` stops at the first non-AC
+  case and reports the partial tally.
+- checkers: `check_simple_graph` — validates exactly m edges of a simple
+  undirected graph on 1..n (range, self-loop, orientation-insensitive
+  duplicate, trailing-garbage rejection).
+- Tests: 158 (wasm) / 146 (wasm-gc).
+
 ## 0.6.0
 - Fix (self-audit): `Rng::next_int` trapped with "remainder by zero" on the full
   Int64 range (span wraps to 0); unsigned span arithmetic now samples the whole

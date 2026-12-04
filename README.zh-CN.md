@@ -37,7 +37,8 @@ moon add xcc-ordinary/moonjudge
   `check_tokens`（字符串序列，可选大小写不敏感）、`check_set_ints`（互异集合）、
   `check_lines`（严格按行比对）、`check_int_matrix`（rows×cols 矩阵，含边界与单元格定位报错）、
   `check_double_bounds`（严格浮点序列且全部值落在闭区间内）、
-  `check_spanning_tree`（1..n 上 n-1 条边构成生成树，并查集判环/重边）。
+  `check_spanning_tree`（1..n 上 n-1 条边构成生成树，并查集判环/重边）、
+  `check_simple_graph`（恰 m 条边的简单无向图，拒自环/重边/越界）。
 - **`gen`** —— 可复现 `Rng`（xorshift64*）：`next_int`、`next_array`、`permutation`、
   `next_double`、`shuffle`、`distinct_ints`（无放回采样，O(k) 内存）、
   `next_string`（可自定义字符集）、`tree`（随机带标号树，边序与方向均打乱，无结构偏置）、
@@ -47,11 +48,13 @@ moon add xcc-ordinary/moonjudge
   （Exact / Ints / UnorderedInts / Doubles(eps) / Tokens / Floats(eps)）；
   `Floats` 按 token 序列做浮点容差比对，支持 `Case #1: 3.14159` 这类混合输出；
   返回首个反例及其种子以便复现；`shrink_inprocess` 以贪心删行（delta debugging）
-  最小化反例，CLI 以 `stress --shrink` 暴露并落盘 `input.min`；
+  最小化反例，`shrink_tokens_inprocess` 进一步做 token 级删减；CLI 以
+  `stress --shrink` 两阶段（先删行再删 token）暴露并落盘 `input.min`；
   外部程序对拍会识别生成器/暴力/正解的超时（TLE）与执行错误（RE），按真实原因报告。
 - **`cmd/moonjudge`** —— CLI：`demo` / `judge` / `stress` / `batch` / `gen`。`judge` 支持
   `--answer` 对参考答案评测，`--eps` 设定 `doubles`/`floats` 模式容差；`batch` 遍历目录批量评测；
   `gen` 批量生成 `NNN.in`（加 `--answer "CMD"` 同时产出 `NNN.ans`），与 `batch` 形成造题→评测闭环；
+  `batch --stop-on-first-failure` 首个非 AC 即停；`judge --checker tokens/floats` 必须带 `--answer`；
   反例落盘 `moonjudge-failure/`。
 
 ## 环境要求
@@ -63,8 +66,8 @@ moon add xcc-ordinary/moonjudge
 ## 快速开始
 
 ```bash
-moon test --target wasm          # 全量回归（146 测试）
-moon test --target wasm-gc       # 纯逻辑包（137 测试）
+moon test --target wasm          # 全量回归（158 测试）
+moon test --target wasm-gc       # 纯逻辑包（146 测试）
 
 # 自包含演示：抓出植入 bug 并保存反例
 moon run --target wasm cmd/moonjudge -- demo
@@ -109,7 +112,7 @@ check_unordered_ints:  30000 ints (reversed) in ~0.003s
 
 ## 验证
 
-- wasm 全量 **146 测试通过**，wasm-gc 纯逻辑 **137** 通过。
+- wasm 全量 **158 测试通过**，wasm-gc 纯逻辑 **146** 通过。
 - CI（GitHub Actions）在每次 push/PR 时跑 check + build + 全量测试。
 - 故意构造的错误回归样例库覆盖每条严格整数/浮点规则。
 - 跨平台集成测试按操作系统选择 `cmd.exe` / `sh`。
