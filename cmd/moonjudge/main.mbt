@@ -7,7 +7,7 @@ fn main {
   let args = @env.args()
   if args.length() < 2 {
     print_usage()
-    return
+    @env.exit(2)
   }
   match args[1] {
     "demo" => demo()
@@ -15,7 +15,11 @@ fn main {
     "stress" => stress_cli(args)
     "batch" => batch_cli(args)
     "gen" => gen_cli(args)
-    _ => print_usage()
+    "selftest" => selftest_cli()
+    _ => {
+      print_usage()
+      @env.exit(2)
+    }
   }
 }
 
@@ -70,6 +74,23 @@ fn print_usage() -> Unit {
     "      as its last argument); with --answer, also write NNN.ans so the",
   )
   println("      directory is ready for `moonjudge batch`.")
+  println("  moonjudge selftest")
+  println(
+    "      Run the built-in adversarial strictness corpus (must-reject and",
+  )
+  println(
+    "      must-accept cases) and report every case that misbehaves.",
+  )
+  println("")
+  println("exit codes:")
+  println("  0  accepted / all rounds agree / all cases AC / selftest clean")
+  println(
+    "  1  rejected output, counterexample found, batch not all AC, selftest failure",
+  )
+  println(
+    "  2  usage or configuration error (bad flag, unknown --checker, missing file)",
+  )
+  println("  (`demo` always exits 0: it demonstrates finding a planted bug.)")
 }
 
 // ---- argument helpers ----
@@ -125,6 +146,41 @@ fn parse_mode(s : String, eps : Double) -> @stress.CompareMode {
     "floats" => @stress.CompareMode::Floats(eps)
     _ => @stress.CompareMode::Exact
   }
+}
+
+///|
+/// Valid `--checker` names. An unknown name is a configuration error: falling
+/// back to exact comparison silently would judge under different rules than
+/// the caller asked for.
+fn mode_is_valid(s : String) -> Bool {
+  match s {
+    "exact" | "ints" | "unordered" | "doubles" | "tokens" | "floats" => true
+    _ => false
+  }
+}
+
+///|
+/// Print a usage/configuration error and exit with code 2. Generic in the
+/// return type so it can stand in for any expression that must produce a value.
+fn[T] usage_error(msg : String) -> T {
+  println(msg)
+  @env.exit(2)
+}
+
+///|
+/// Read and validate the `--checker` option of a subcommand.
+fn read_mode(
+  args : Array[String],
+  sub : String,
+  eps : Double,
+) -> @stress.CompareMode {
+  let name = get_opt(args, "--checker").unwrap_or("exact")
+  if !mode_is_valid(name) {
+    usage_error(
+      "\{sub}: unknown --checker '\{name}' (expected exact|ints|unordered|doubles|tokens|floats)",
+    )
+  }
+  parse_mode(name, eps)
 }
 
 ///|
@@ -256,38 +312,50 @@ async fn save_failure(f : @stress.Failure, min_input? : String) -> Unit {
 ///|
 async fn judge_cli(args : Array[String]) -> Unit {
   if get_opt(args, "--prog") is None {
-    println("judge: need --prog \"CMD\"")
-    return
+    usage_error("judge: need --prog \"CMD\"")
   }
   let (p, a) = split_cmd(get_opt(args, "--prog").unwrap_or(""))
+  if p == "" {
+    usage_error("judge: --prog must not be empty")
+  }
   let eps = match parse_eps(get_opt(args, "--eps").unwrap_or("1e-6")) {
     Some(e) => e
-    None => {
-      println("judge: --eps must be a positive finite number")
-      return
-    }
+    None => usage_error("judge: --eps must be a positive finite number")
   }
-  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"), eps)
+  let mode_name = get_opt(args, "--checker").unwrap_or("exact")
+  let mode = read_mode(args, "judge", eps)
   let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
-    None => {
-      println("judge: --timeout must be a positive integer")
-      return
-    }
+    None => usage_error("judge: --timeout must be a positive integer")
   }
   let input = match get_opt(args, "--input") {
-    Some(file) => @fs.read_text(file)
+    Some(file) =>
+      if !@fs.exists(file) {
+        usage_error("judge: --input file not found: \{file}")
+      } else {
+        @fs.read_text(file)
+      }
     None => get_opt(args, "--stdin").unwrap_or("")
   }
   let answer = match get_opt(args, "--answer") {
-    Some(file) => Some(@fs.read_text(file))
+    Some(file) =>
+      if !@fs.exists(file) {
+        usage_error("judge: --answer file not found: \{file}")
+      } else {
+        Some(@fs.read_text(file))
+      }
     None => None
   }
-  if answer is None &&
-     (mode is @stress.CompareMode::Tokens ||
-      mode is @stress.CompareMode::Floats(_)) {
-    println("judge: --checker tokens/floats requires --answer FILE")
-    return
+  // Modes that compare against a reference cannot judge anything without one;
+  // accepting the output anyway would be a vacuous pass.
+  let needs_answer = mode is @stress.CompareMode::Exact ||
+    mode is @stress.CompareMode::Tokens ||
+    mode is @stress.CompareMode::Floats(_) ||
+    mode is @stress.CompareMode::UnorderedInts
+  if answer is None && needs_answer {
+    usage_error(
+      "judge: --checker \{mode_name} compares against a reference and requires --answer FILE",
+    )
   }
   let r = @runner.run(p, a, stdin=input, timeout_ms=timeout)
   let check : (String) -> Unit raise @checker.CheckError = match answer {
@@ -301,29 +369,23 @@ async fn judge_cli(args : Array[String]) -> Unit {
     None =>
       match mode {
         @stress.CompareMode::Ints => out => @checkers.check_int_sequence(out)
-        @stress.CompareMode::UnorderedInts =>
-          out => @checkers.check_int_sequence(out)
         @stress.CompareMode::Doubles(_) =>
           out => @checkers.check_double_sequence(out)
-        @stress.CompareMode::Tokens =>
+        _ =>
           out => {
             let _ = out
-            ()
-          }
-        @stress.CompareMode::Floats(_) =>
-          out => {
-            let _ = out
-            ()
-          }
-        @stress.CompareMode::Exact =>
-          out => {
-            let _ = out
-            ()
+            raise @checker.check_error(
+              "judge: --checker \{mode_name} requires --answer FILE",
+            )
           }
       }
   }
   let v = @runner.judge(r, check)
   println(verdict_string(v))
+  match v {
+    @checker.Verdict::AC => ()
+    _ => @env.exit(1)
+  }
 }
 
 // ---- stress: external generator / brute / fast ----
@@ -396,40 +458,30 @@ async fn stress_cli(args : Array[String]) -> Unit {
   if get_opt(args, "--gen") is None ||
      get_opt(args, "--brute") is None ||
      get_opt(args, "--fast") is None {
-    println("stress: need --gen, --brute and --fast \"CMD\"")
-    return
+    usage_error("stress: need --gen, --brute and --fast \"CMD\"")
   }
   let (gp, ga) = split_cmd(get_opt(args, "--gen").unwrap_or(""))
   let (bp, ba) = split_cmd(get_opt(args, "--brute").unwrap_or(""))
   let (fp, fa) = split_cmd(get_opt(args, "--fast").unwrap_or(""))
+  if gp == "" || bp == "" || fp == "" {
+    usage_error("stress: --gen, --brute and --fast must each name a program")
+  }
   let rounds = match parse_positive(get_opt(args, "--rounds").unwrap_or("100")) {
     Some(n) => n
-    None => {
-      println("stress: --rounds must be a positive integer")
-      return
-    }
+    None => usage_error("stress: --rounds must be a positive integer")
   }
   let seed = match parse_seed(get_opt(args, "--seed").unwrap_or("42")) {
     Some(v) => v
-    None => {
-      println("--seed must be a non-negative integer (UInt64)")
-      return
-    }
+    None => usage_error("--seed must be a non-negative integer (UInt64)")
   }
   let eps = match parse_eps(get_opt(args, "--eps").unwrap_or("1e-6")) {
     Some(e) => e
-    None => {
-      println("stress: --eps must be a positive finite number")
-      return
-    }
+    None => usage_error("stress: --eps must be a positive finite number")
   }
-  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"), eps)
+  let mode = read_mode(args, "stress", eps)
   let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
-    None => {
-      println("stress: --timeout must be a positive integer")
-      return
-    }
+    None => usage_error("stress: --timeout must be a positive integer")
   }
   let rng = @gen.Rng::new(seed)
   for i in 0..<rounds {
@@ -452,7 +504,7 @@ async fn stress_cli(args : Array[String]) -> Unit {
         }
         println("Stopped at round \{i} (seed=\{s}): \{reason}")
         save_failure(f)
-        return
+        @env.exit(1)
       }
       None => ()
     }
@@ -475,7 +527,7 @@ async fn stress_cli(args : Array[String]) -> Unit {
         }
         println("Stopped at round \{i} (seed=\{s}): \{reason}")
         save_failure(f)
-        return
+        @env.exit(1)
       }
       None => ()
     }
@@ -505,7 +557,7 @@ async fn stress_cli(args : Array[String]) -> Unit {
         } else {
           save_failure(f)
         }
-        return
+        @env.exit(1)
       }
       None => ()
     }
@@ -521,24 +573,32 @@ async fn batch_cli(args : Array[String]) -> Unit {
   let dir = get_opt(args, "--tests").unwrap_or("")
   let eps = match parse_eps(get_opt(args, "--eps").unwrap_or("1e-6")) {
     Some(e) => e
-    None => {
-      println("batch: --eps must be a positive finite number")
-      return
-    }
+    None => usage_error("batch: --eps must be a positive finite number")
   }
-  let mode = parse_mode(get_opt(args, "--checker").unwrap_or("exact"), eps)
+  let mode = read_mode(args, "batch", eps)
   let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
-    None => {
-      println("batch: --timeout must be a positive integer")
-      return
-    }
+    None => usage_error("batch: --timeout must be a positive integer")
   }
   if p == "" || dir == "" {
-    println("batch: need --prog \"CMD\" and --tests DIR")
-    return
+    usage_error("batch: need --prog \"CMD\" and --tests DIR")
+  }
+  if !@fs.exists(dir) {
+    usage_error("batch: --tests directory not found: \{dir}")
   }
   let names = @fs.readdir(dir, sort=true)
+  let mut in_count = 0
+  for name in names {
+    if name.strip_suffix(".in") is Some(_) {
+      in_count = in_count + 1
+    }
+  }
+  // A directory without cases would print "0/0 AC", which reads like a clean
+  // run, so it is reported as a configuration error instead.
+  if in_count == 0 {
+    usage_error("batch: no *.in cases found in \{dir}")
+  }
+  let stop = args.contains("--stop-on-first-failure")
   let mut total = 0
   let mut ac = 0
   for name in names {
@@ -558,7 +618,13 @@ async fn batch_cli(args : Array[String]) -> Unit {
             }
         }
         match answer {
-          None => println("\{base}: CF (missing .ans/.out file)")
+          None => {
+            println("\{base}: CF (missing .ans/.out file)")
+            if stop {
+              println("\{ac}/\{total} AC (stopped at first failure)")
+              @env.exit(1)
+            }
+          }
           Some(exp) => {
             let r = @runner.run(p, a, stdin=input, timeout_ms=timeout)
             let check : (String) -> Unit raise @checker.CheckError = out => {
@@ -571,10 +637,10 @@ async fn batch_cli(args : Array[String]) -> Unit {
             match v {
               @checker.Verdict::AC => ac = ac + 1
               _ => {
-                if args.contains("--stop-on-first-failure") {
+                if stop {
                   println("\{base}: \{verdict_string(v)}")
                   println("\{ac}/\{total} AC (stopped at first failure)")
-                  return
+                  @env.exit(1)
                 }
               }
             }
@@ -586,6 +652,9 @@ async fn batch_cli(args : Array[String]) -> Unit {
     }
   }
   println("\{ac}/\{total} AC")
+  if ac != total {
+    @env.exit(1)
+  }
 }
 
 // ---- gen: batch-generate test inputs (and optional answers) into a directory ----
@@ -604,30 +673,23 @@ fn pad3(n : Int32) -> String {
 ///|
 async fn gen_cli(args : Array[String]) -> Unit {
   if get_opt(args, "--gen") is None {
-    println("gen: need --gen \"CMD\"")
-    return
+    usage_error("gen: need --gen \"CMD\"")
   }
   let (gp, ga) = split_cmd(get_opt(args, "--gen").unwrap_or(""))
+  if gp == "" {
+    usage_error("gen: --gen must name a program")
+  }
   let count = match parse_positive(get_opt(args, "--count").unwrap_or("10")) {
     Some(n) => n
-    None => {
-      println("gen: --count must be a positive integer")
-      return
-    }
+    None => usage_error("gen: --count must be a positive integer")
   }
   let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
-    None => {
-      println("gen: --timeout must be a positive integer")
-      return
-    }
+    None => usage_error("gen: --timeout must be a positive integer")
   }
   let seed = match parse_seed(get_opt(args, "--seed").unwrap_or("42")) {
     Some(v) => v
-    None => {
-      println("--seed must be a non-negative integer (UInt64)")
-      return
-    }
+    None => usage_error("--seed must be a non-negative integer (UInt64)")
   }
   let out = get_opt(args, "--out").unwrap_or("moonjudge-tests")
   let answer_cmd = get_opt(args, "--answer")
@@ -645,7 +707,7 @@ async fn gen_cli(args : Array[String]) -> Unit {
       println(
         "gen: generator failed at case \{i + 1} (seed=\{s}): \{gr.stderr.trim()}",
       )
-      return
+      @env.exit(1)
     }
     let base = out + "/" + pad3(i + 1)
     @fs.write_text(base + ".in", gr.stdout)
@@ -657,7 +719,7 @@ async fn gen_cli(args : Array[String]) -> Unit {
           println(
             "gen: answer program failed at case \{i + 1} (seed=\{s}): \{ar.stderr.trim()}",
           )
-          return
+          @env.exit(1)
         }
         @fs.write_text(base + ".ans", ar.stdout)
       }
@@ -666,4 +728,24 @@ async fn gen_cli(args : Array[String]) -> Unit {
     println("\{pad3(i + 1)}.in (seed=\{s})")
   }
   println("Generated \{count} case(s) in \{out}/ (seed=\{seed}).")
+}
+
+// ---- selftest: run the built-in adversarial strictness corpus ----
+
+///|
+fn selftest_cli() -> Unit {
+  let r = @selftest.selftest()
+  for res in r.results {
+    if !res.ok {
+      println("FAIL  " + res.name + ": " + res.detail)
+    }
+  }
+  println(
+    "selftest: \{r.total - r.failed}/\{r.total} cases behaved as specified",
+  )
+  if r.failed > 0 {
+    println("SELFTEST FAILED")
+    @env.exit(1)
+  }
+  println("SELFTEST OK")
 }
