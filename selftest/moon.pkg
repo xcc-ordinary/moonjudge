@@ -1,0 +1,5 @@
+import {
+  "xcc-ordinary/moonjudge/checker",
+  "xcc-ordinary/moonjudge/checkers",
+  "xcc-ordinary/moonjudge/stress",
+}

@@ -1,0 +1,38 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "xcc-ordinary/moonjudge/selftest"
+
+import {
+  "xcc-ordinary/moonjudge/checker",
+}
+
+// Values
+pub fn corpus() -> Array[Case]
+
+pub fn run_case(Case) -> CaseResult
+
+pub fn selftest() -> Report
+
+// Errors
+
+// Types and methods
+pub(all) struct Case {
+  name : String
+  expect_reject : Bool
+  run : () -> Unit raise @checker.CheckError
+}
+
+pub(all) struct CaseResult {
+  name : String
+  ok : Bool
+  detail : String
+}
+
+pub(all) struct Report {
+  total : Int32
+  failed : Int32
+  results : Array[CaseResult]
+}
+
+// Type aliases
+
+// Traits
