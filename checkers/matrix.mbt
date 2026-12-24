@@ -12,6 +12,11 @@ pub fn check_int_matrix(
   max? : Int64,
 ) -> Unit raise @checker.CheckError {
   let s = @checker.InStream::new(output)
+  // Negative dimensions would read nothing and accept an empty output.
+  s.ensure(
+    rows >= 0 && cols >= 0,
+    "check_int_matrix: rows and cols must be >= 0 (got \{rows}x\{cols})",
+  )
   for r in 0..<rows {
     for c in 0..<cols {
       let v = s.read_int(min?, max?) catch {

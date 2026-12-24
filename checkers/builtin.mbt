@@ -10,6 +10,9 @@ pub fn check_ints(
   max? : Int64,
 ) -> Unit raise @checker.CheckError {
   let s = @checker.InStream::new(output)
+  // A negative count would read nothing and then accept an empty output, so
+  // the configuration error is reported instead of silently passing.
+  s.ensure(n >= 0, "check_ints: n must be >= 0 (got \{n})")
   for _ in 0..<n {
     let _ = s.read_int(min?, max?)
   }

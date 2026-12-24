@@ -7,6 +7,7 @@ pub fn check_permutation(
   n : Int32,
 ) -> Unit raise @checker.CheckError {
   let s = @checker.InStream::new(output)
+  s.ensure(n >= 0, "check_permutation: n must be >= 0 (got \{n})")
   let got : Array[Int64] = []
   for _ in 0..<n {
     got.push(s.read_int())
@@ -101,6 +102,7 @@ pub fn check_tokens(
 /// in the output are rejected even if the multiset would otherwise match.
 pub fn check_set_ints(output : String, n : Int32) -> Unit raise @checker.CheckError {
   let s = @checker.InStream::new(output)
+  s.ensure(n >= 0, "check_set_ints: n must be >= 0 (got \{n})")
   let got : Array[Int64] = []
   for _ in 0..<n {
     got.push(s.read_int())

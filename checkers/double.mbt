@@ -124,6 +124,16 @@ pub fn check_double_bounds(
   max : Double,
 ) -> Unit raise @checker.CheckError {
   let s = @checker.InStream::new(output)
+  // NaN bounds make every comparison false, which would accept any output;
+  // inverted bounds are a configuration error too. Both are reported up front.
+  s.ensure(
+    !min.is_nan() && !max.is_nan(),
+    "check_double_bounds: bounds must not be NaN",
+  )
+  s.ensure(
+    min <= max,
+    "check_double_bounds: require min <= max (got [\{min}, \{max}])",
+  )
   let mut i = 0
   while true {
     s.skip_space()

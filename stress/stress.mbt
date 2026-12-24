@@ -251,6 +251,11 @@ pub fn stress_inprocess(
   fast : (String) -> String,
   mode : CompareMode,
 ) -> Failure? {
+  // Zero or negative rounds would report "all rounds agree" without testing
+  // anything, so the vacuous pass is rejected outright.
+  if rounds < 1 {
+    abort("stress_inprocess: rounds must be >= 1")
+  }
   let rng = @gen.Rng::new(seed)
   for i in 0..<rounds {
     let s = rng.next_u64()
