@@ -61,14 +61,24 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   The external CLI loop also
   detects generator/brute/fast timeouts (TLE) and execution errors (RE) and reports
   them as the failure reason instead of silently comparing empty output.
-- **`cmd/moonjudge`** — CLI with `demo`, `judge`, `stress`, `batch`, and `gen`
-  subcommands. `judge` validates format or, with `--answer FILE`, compares against
+- **`selftest`** — an executable adversarial corpus of 157 must-reject /
+  must-accept cases: beyond-Int64 and malformed integer tokens, non-finite and
+  malformed doubles, non-ASCII look-alikes, separator and EOF rules, composed
+  checkers, checker configuration, and stress comparison. Run it with
+  `moonjudge selftest`; `moon test` fails if any case stops behaving as
+  specified.
+- **`cmd/moonjudge`** — CLI with `demo`, `judge`, `stress`, `batch`, `gen`, and
+  `selftest` subcommands. `judge` validates format or, with `--answer FILE`, compares against
   a reference output (a real local judge); `--eps` sets the tolerance for the
   `doubles` / `floats` modes. `gen` batch-generates `NNN.in` cases
   (optionally `NNN.ans` via `--answer "CMD"`) ready for `batch`. Persists
   counterexamples to `moonjudge-failure/` for replay. `batch
-  --stop-on-first-failure` stops at the first non-AC case; `judge --checker
-  tokens/floats` requires `--answer` (no silent accept).
+  --stop-on-first-failure` stops at the first non-AC case; the reference modes
+  (`exact` / `tokens` / `floats` / `unordered`) require `--answer`, and an
+  unknown `--checker` is rejected instead of silently falling back to exact.
+  Exit codes: `0` accepted / all rounds agree / all cases AC / selftest clean,
+  `1` rejected output, counterexample, incomplete batch or selftest failure,
+  `2` usage or configuration error.
 - **`examples`** — dogfooding on real CSP-style problems: maximum subarray sum
   (all-negative Kadane bug) and lower_bound binary search (duplicate-element bug).
 
@@ -93,8 +103,11 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ## Quickstart
 
 ```bash
-moon test --target wasm          # full regression suite (176 tests)
-moon test --target wasm-gc       # pure-logic packages (164 tests)
+moon test --target wasm          # full regression suite (190 tests)
+moon test --target wasm-gc       # pure-logic packages (178 tests)
+
+# Run the built-in adversarial strictness corpus (157 must-reject/accept cases).
+moon run --target wasm cmd/moonjudge -- selftest
 
 # Self-contained demo: catches a planted bug and saves the counterexample.
 moon run --target wasm cmd/moonjudge -- demo
@@ -144,13 +157,16 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 | `gen` | Reproducible test-data generation |
 | `runner` | Subprocess execution, timeout, capture, verdict mapping |
 | `stress` | Reproducible brute-vs-fast comparison loop + counterexample capture |
-| `cmd/moonjudge` | CLI entry: `demo` / `judge` / `stress` / `batch` / `gen` |
+| `selftest` | Executable adversarial strictness corpus (must-reject / must-accept) |
+| `cmd/moonjudge` | CLI entry: `demo` / `judge` / `stress` / `batch` / `gen` / `selftest` |
 | `examples` | Dogfooding: real CSP-style problem stress cases |
 | `probe` | Minimal subprocess capability probe |
 
 ## Verification
 
-- **176 tests passing** on `wasm` (full suite), **164** on `wasm-gc` (pure logic).
+- **190 tests passing** on `wasm` (full suite), **178** on `wasm-gc` (pure logic).
+- The `selftest` corpus states 157 must-reject / must-accept cases; `moon test`
+  fails if any of them stops behaving as specified.
 - CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
@@ -207,6 +223,12 @@ Int64 overflow is rejected at the exact boundary (`9223372036854775808`,
 out-of-range token can wrap around into an accepted negative value.
 `read_line` strips only the CR of a CRLF pair; an embedded lone CR is content
 and must match the reference line exactly.
+Only ASCII whitespace (`\t \n \v \f \r` and space) separates tokens, matching
+testlib's C-locale `isspace`; non-ASCII look-alikes such as U+3000 or U+00A0 are
+content, so `1<U+3000>2` is rejected instead of silently read as two integers.
+Checker configuration that cannot judge anything — a negative count, NaN or
+inverted double bounds, zero stress rounds — is reported as an error instead of
+passing vacuously.
 
 ## Roadmap
 
@@ -245,6 +267,9 @@ and must match the reference line exactly.
 - [x] **0.8.0** — overflow-safe float tolerance (`double_close` / `close_enough`),
   `next_double` bounds validation + overflow-safe spans; `Rng::dag` and
   `check_dag` (Kahn cycle detection).
+- [x] **0.9.0** — configuration guards (negative counts, NaN/inverted double
+  bounds, zero-round stress, reference-mode `--answer`, unknown `--checker`,
+  missing paths); CLI exit codes; new `selftest` adversarial corpus (157 cases).
 - [ ] Future: more validators.
 
 ## License & origin

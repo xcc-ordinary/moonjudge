@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.9.0
+- Fix (self-audit): count-taking checkers accepted a negative count by reading
+  nothing and then requiring EOF, so an empty output passed vacuously
+  (`check_ints`, `check_permutation`, `check_set_ints`, `check_int_matrix`);
+  a negative count is now a reported configuration error.
+- Fix (self-audit): `check_double_bounds` compared against NaN bounds, where
+  every comparison is false, so any well-formed sequence passed; NaN and
+  inverted bounds are now rejected (infinite bounds still work).
+- Fix (self-audit): `stress_inprocess` reported "all rounds agree" for zero or
+  negative rounds; it now aborts instead of passing vacuously.
+- Fix (self-audit): `judge` without `--answer` accepted any output in the
+  `exact` / `tokens` / `floats` / `unordered` modes; a reference is now
+  required, and the fallback branch raises instead of passing.
+- Fix (self-audit): an unknown `--checker` value silently fell back to exact
+  comparison; unknown modes are now rejected in `judge` / `stress` / `batch`.
+- Fix (self-audit): a missing `--input` / `--answer` file, a missing `--tests`
+  directory, or a directory without `*.in` cases crashed or printed a
+  misleading `0/0 AC`; all three are now reported as configuration errors.
+- CLI: exit codes — `0` accepted / all rounds agree / all cases AC / selftest
+  clean, `1` rejected output, counterexample, incomplete batch or selftest
+  failure, `2` usage or configuration error (`demo` always exits 0).
+- New package `selftest`: an executable adversarial corpus (157 cases) of
+  must-reject / must-accept statements about token parsing, separators, EOF
+  handling, composed checkers, checker configuration, and stress comparison;
+  exposed as `moonjudge selftest` and gated by `moon test`.
+- Tests: 190 (wasm) / 178 (wasm-gc).
+
 ## 0.8.0
 - Fix (self-audit): `double_close` accepted any output against a non-finite
   expected value (`inf <= inf`), and two finite opposite-sign extremes whose

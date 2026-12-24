@@ -54,11 +54,17 @@ moon add xcc-ordinary/moonjudge
   最小化反例，`shrink_tokens_inprocess` 进一步做 token 级删减；CLI 以
   `stress --shrink` 两阶段（先删行再删 token）暴露并落盘 `input.min`；
   外部程序对拍会识别生成器/暴力/正解的超时（TLE）与执行错误（RE），按真实原因报告。
-- **`cmd/moonjudge`** —— CLI：`demo` / `judge` / `stress` / `batch` / `gen`。`judge` 支持
+- **`selftest`** —— 可执行对抗语料库：157 条"必须拒绝/必须接受"的断言，覆盖
+  超出 Int64 与畸形整数 token、非有限与畸形浮点、非 ASCII 伪空白、分隔符与 EOF 规则、
+  组合 checker、checker 配置以及 stress 比对。可用 `moonjudge selftest` 运行；
+  任一条行为走样即令 `moon test` 失败。
+- **`cmd/moonjudge`** —— CLI：`demo` / `judge` / `stress` / `batch` / `gen` / `selftest`。`judge` 支持
   `--answer` 对参考答案评测，`--eps` 设定 `doubles`/`floats` 模式容差；`batch` 遍历目录批量评测；
   `gen` 批量生成 `NNN.in`（加 `--answer "CMD"` 同时产出 `NNN.ans`），与 `batch` 形成造题→评测闭环；
-  `batch --stop-on-first-failure` 首个非 AC 即停；`judge --checker tokens/floats` 必须带 `--answer`；
-  反例落盘 `moonjudge-failure/`。
+  `batch --stop-on-first-failure` 首个非 AC 即停；需要参考答案的模式
+  （`exact`/`tokens`/`floats`/`unordered`）必须带 `--answer`；未知 `--checker` 直接报错而非静默回退到 exact；
+  反例落盘 `moonjudge-failure/`。退出码：`0` 通过/全部轮次一致/全部 AC/selftest 干净，
+  `1` 输出被拒、发现反例、批量未全过或 selftest 失败，`2` 用法或配置错误。
 
 ## 环境要求
 
@@ -69,8 +75,11 @@ moon add xcc-ordinary/moonjudge
 ## 快速开始
 
 ```bash
-moon test --target wasm          # 全量回归（176 测试）
-moon test --target wasm-gc       # 纯逻辑包（164 测试）
+moon test --target wasm          # 全量回归（190 测试）
+moon test --target wasm-gc       # 纯逻辑包（178 测试）
+
+# 运行内置对抗严格性语料库（157 条必须拒绝/必须接受用例）
+moon run --target wasm cmd/moonjudge -- selftest
 
 # 自包含演示：抓出植入 bug 并保存反例
 moon run --target wasm cmd/moonjudge -- demo
@@ -115,7 +124,8 @@ check_unordered_ints:  30000 ints (reversed) in ~0.003s
 
 ## 验证
 
-- wasm 全量 **176 测试通过**，wasm-gc 纯逻辑 **164** 通过。
+- wasm 全量 **190 测试通过**，wasm-gc 纯逻辑 **178** 通过。
+- `selftest` 语料库固化 157 条"必须拒绝/必须接受"断言，任一条走样即测试失败。
 - CI（GitHub Actions）在每次 push/PR 时跑 check + build + 全量测试。
 - 故意构造的错误回归样例库覆盖每条严格整数/浮点规则。
 - 跨平台集成测试按操作系统选择 `cmd.exe` / `sh`。
