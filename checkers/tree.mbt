@@ -12,11 +12,11 @@ pub fn check_spanning_tree(
   let s = @checker.InStream::new(output)
   s.ensure(n >= 1L && n <= 2147483647L, "spanning tree: n out of range")
   let nn = n.to_int()
-  let parent : Array[Int] = []
+  let parent : Array[Int32] = []
   for i in 0..<=nn {
     parent.push(i)
   }
-  fn find(x : Int) -> Int {
+  fn find(x : Int32) -> Int32 {
     let mut r = x
     while parent[r] != r {
       r = parent[r]
@@ -29,10 +29,7 @@ pub fn check_spanning_tree(
     s.ensure(u != v, "spanning tree: self loop at edge \{e}")
     let ru = find(u)
     let rv = find(v)
-    s.ensure(
-      ru != rv,
-      "spanning tree: cycle or duplicate edge at edge \{e}",
-    )
+    s.ensure(ru != rv, "spanning tree: cycle or duplicate edge at edge \{e}")
     parent[ru] = rv
   }
   s.read_eof()

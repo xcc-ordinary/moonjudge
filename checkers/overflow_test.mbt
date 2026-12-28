@@ -26,15 +26,14 @@ test "check_int_sequence rejects wrapped overflow integers" {
 ///|
 test "check_ints rejects overflow even inside the widest bounds" {
   assert_eq(
-    raised_ov(
-      () =>
-        @checkers.check_ints(
-          "9223372036854775808",
-          1,
-          min=-9223372036854775808L,
-          max=9223372036854775807L,
-        ),
-    ),
+    raised_ov(() => {
+      @checkers.check_ints(
+        "9223372036854775808",
+        1,
+        min=-9223372036854775808L,
+        max=9223372036854775807L,
+      )
+    }),
     true,
   )
 }

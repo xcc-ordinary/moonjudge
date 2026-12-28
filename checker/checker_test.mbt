@@ -105,12 +105,10 @@ test "read_int rejects overflow" {
 
 ///|
 test "read_int rejects beyond-Int64 integers at the exact boundary" {
-  for tok in [
-    "9223372036854775808",
-    "9223372036854775809",
-    "-9223372036854775809",
-    "18446744073709551616",
-  ] {
+  for
+    tok in [
+      "9223372036854775808", "9223372036854775809", "-9223372036854775809", "18446744073709551616",
+    ] {
     let s = @checker.InStream::new(tok)
     assert_eq(
       raised(() => {

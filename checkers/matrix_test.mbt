@@ -21,10 +21,7 @@ test "int matrix accepts row-major values in any whitespace layout" {
 ///|
 test "int matrix rejects wrong count, bounds, malformed cells" {
   assert_eq(raised_mx(() => @checkers.check_int_matrix("1 2 3", 2, 3)), true)
-  assert_eq(
-    raised_mx(() => @checkers.check_int_matrix("1 2 3 4", 1, 3)),
-    true,
-  )
+  assert_eq(raised_mx(() => @checkers.check_int_matrix("1 2 3 4", 1, 3)), true)
   assert_eq(
     raised_mx(() => @checkers.check_int_matrix("5 11", 1, 2, max=10L)),
     true,

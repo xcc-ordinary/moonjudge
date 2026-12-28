@@ -25,12 +25,24 @@ test "double bounds are inclusive" {
 
 ///|
 test "double bounds reject out-of-range values" {
-  assert_eq(raised_db(() => @checkers.check_double_bounds("3.01", 0.0, 3.0)), true)
-  assert_eq(raised_db(() => @checkers.check_double_bounds("-0.1", 0.0, 3.0)), true)
+  assert_eq(
+    raised_db(() => @checkers.check_double_bounds("3.01", 0.0, 3.0)),
+    true,
+  )
+  assert_eq(
+    raised_db(() => @checkers.check_double_bounds("-0.1", 0.0, 3.0)),
+    true,
+  )
 }
 
 ///|
 test "double bounds reject malformed or trailing content" {
-  assert_eq(raised_db(() => @checkers.check_double_bounds("1.0 x", 0.0, 2.0)), true)
-  assert_eq(raised_db(() => @checkers.check_double_bounds("01.0", 0.0, 2.0)), true)
+  assert_eq(
+    raised_db(() => @checkers.check_double_bounds("1.0 x", 0.0, 2.0)),
+    true,
+  )
+  assert_eq(
+    raised_db(() => @checkers.check_double_bounds("01.0", 0.0, 2.0)),
+    true,
+  )
 }

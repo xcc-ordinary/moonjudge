@@ -1,5 +1,6 @@
 // Regression: extreme-range sampling must not trap or wrap.
 
+///|
 test "next_int full Int64 range does not trap and is reproducible" {
   let a = @gen.Rng::new(7UL)
   let b = @gen.Rng::new(7UL)
@@ -17,6 +18,7 @@ test "next_int full Int64 range does not trap and is reproducible" {
   assert_eq(seen_diff, true)
 }
 
+///|
 test "next_int two-value range at the negative extreme" {
   let r = @gen.Rng::new(3UL)
   let mut lo = false
@@ -33,6 +35,7 @@ test "next_int two-value range at the negative extreme" {
   assert_eq(lo && hi, true)
 }
 
+///|
 test "next_int singleton range returns the bound" {
   let r = @gen.Rng::new(1UL)
   for _ in 0..<8 {
@@ -40,6 +43,7 @@ test "next_int singleton range returns the bound" {
   }
 }
 
+///|
 test "distinct_ints over the full Int64 range stays unique and reproducible" {
   let r = @gen.Rng::new(11UL)
   let a = r.distinct_ints(6, -9223372036854775808L, 9223372036854775807L)
@@ -50,12 +54,10 @@ test "distinct_ints over the full Int64 range stays unique and reproducible" {
     }
   }
   let r2 = @gen.Rng::new(11UL)
-  assert_eq(
-    r2.distinct_ints(6, -9223372036854775808L, 9223372036854775807L),
-    a,
-  )
+  assert_eq(r2.distinct_ints(6, -9223372036854775808L, 9223372036854775807L), a)
 }
 
+///|
 test "distinct_ints normal range unchanged semantics" {
   let r = @gen.Rng::new(5UL)
   let a = r.distinct_ints(4, 1L, 10L)

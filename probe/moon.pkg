@@ -1,11 +1,8 @@
 import {
-  "moonbitlang/core/async/shell",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/encoding/utf8",
 }
 
 pkgtype(kind: "executable")
-
-options(
-  "allow-experimental-packages": true,
-)
 
 supported_targets = "-all+native+wasm"

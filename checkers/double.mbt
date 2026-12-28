@@ -34,7 +34,7 @@ pub fn double_close(a : Double, b : Double, eps : Double) -> Bool {
     diff <= eps * scale
   } else {
     // |a-b| overflowed: halve both sides (exact at these magnitudes).
-    dabs(a / 2.0 - b / 2.0) <= (eps / 2.0) * scale
+    dabs(a / 2.0 - b / 2.0) <= eps / 2.0 * scale
   }
 }
 

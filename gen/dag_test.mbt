@@ -1,5 +1,6 @@
 // Property tests: Rng::dag produces valid, acyclic, reproducible edge lists.
 
+///|
 fn is_acyclic(edges : Array[(Int64, Int64)], n : Int64) -> Bool {
   let adj : Map[Int64, Array[Int64]] = Map([])
   let indeg : Map[Int64, Int64] = Map([])
@@ -35,6 +36,7 @@ fn is_acyclic(edges : Array[(Int64, Int64)], n : Int64) -> Bool {
   head == indeg.length() && n >= 1L
 }
 
+///|
 fn dag_valid(edges : Array[(Int64, Int64)], n : Int64, m : Int64) -> Bool {
   if edges.length().to_int64() != m {
     return false
@@ -54,6 +56,7 @@ fn dag_valid(edges : Array[(Int64, Int64)], n : Int64, m : Int64) -> Bool {
   is_acyclic(edges, n)
 }
 
+///|
 test "dag sparse and dense across seeds are valid DAGs" {
   for seed in [1UL, 7UL, 42UL, 999UL] {
     let rng = @gen.Rng::new(seed)
@@ -63,6 +66,7 @@ test "dag sparse and dense across seeds are valid DAGs" {
   }
 }
 
+///|
 test "dag degenerate cases" {
   let rng = @gen.Rng::new(5UL)
   assert_eq(rng.dag(1, 0L).length(), 0)
@@ -70,6 +74,7 @@ test "dag degenerate cases" {
   assert_eq(dag_valid(rng.dag(2, 1L), 2L, 1L), true)
 }
 
+///|
 test "dag same seed reproduces the same edges" {
   let a = @gen.Rng::new(123UL).dag(10, 15L)
   let b = @gen.Rng::new(123UL).dag(10, 15L)

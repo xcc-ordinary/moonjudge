@@ -1,6 +1,7 @@
 import {
   "moonbitlang/core/async",
-  "moonbitlang/core/async/shell",
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/encoding/utf8",
   "xcc-ordinary/moonjudge/checker",
 }
 
@@ -9,9 +10,5 @@ import {
   "moonbitlang/core/env",
   "xcc-ordinary/moonjudge/checkers",
 } for "test"
-
-options(
-  "allow-experimental-packages": true,
-)
 
 supported_targets = "-all+native+wasm"

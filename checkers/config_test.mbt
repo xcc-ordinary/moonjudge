@@ -33,9 +33,18 @@ test "zero counts still accept an empty output" {
 test "check_double_bounds rejects NaN and inverted bounds" {
   let inf = 1.0e308 * 10.0
   let nan = inf - inf
-  assert_eq(raised_cfg(() => @checkers.check_double_bounds("1", nan, 1.0)), true)
-  assert_eq(raised_cfg(() => @checkers.check_double_bounds("1", 1.0, nan)), true)
-  assert_eq(raised_cfg(() => @checkers.check_double_bounds("1", 2.0, 1.0)), true)
+  assert_eq(
+    raised_cfg(() => @checkers.check_double_bounds("1", nan, 1.0)),
+    true,
+  )
+  assert_eq(
+    raised_cfg(() => @checkers.check_double_bounds("1", 1.0, nan)),
+    true,
+  )
+  assert_eq(
+    raised_cfg(() => @checkers.check_double_bounds("1", 2.0, 1.0)),
+    true,
+  )
 }
 
 ///|

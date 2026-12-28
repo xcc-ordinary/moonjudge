@@ -1,5 +1,6 @@
 // Regression: next_double stays finite and in range even for extreme spans.
 
+///|
 test "next_double survives overflowing spans" {
   let rng = @gen.Rng::new(7UL)
   for _ in 0..<200 {
@@ -9,6 +10,7 @@ test "next_double survives overflowing spans" {
   }
 }
 
+///|
 test "next_double normal range deterministic and in range" {
   let a = @gen.Rng::new(42UL)
   let b = @gen.Rng::new(42UL)
@@ -19,6 +21,7 @@ test "next_double normal range deterministic and in range" {
   }
 }
 
+///|
 test "next_double degenerate interval returns min" {
   let rng = @gen.Rng::new(3UL)
   for _ in 0..<10 {

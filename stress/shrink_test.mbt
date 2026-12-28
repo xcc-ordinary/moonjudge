@@ -1,5 +1,6 @@
 // Regression: line-deletion minimization keeps the mismatch and drops the rest.
 
+///|
 fn has_three(s : String) -> Bool {
   for c in s.to_array() {
     if c == '3' {
@@ -9,6 +10,7 @@ fn has_three(s : String) -> Bool {
   false
 }
 
+///|
 test "shrink minimizes to the offending line" {
   let brute = (s : String) => s
   let fast = (s : String) => if has_three(s) { "X" } else { s }
@@ -21,6 +23,7 @@ test "shrink minimizes to the offending line" {
   assert_eq(min, "3")
 }
 
+///|
 test "shrink can reach the empty input when every deletion still mismatches" {
   let brute = (s : String) => s
   let fast = (s : String) => s + "!"
@@ -33,11 +36,17 @@ test "shrink can reach the empty input when every deletion still mismatches" {
   assert_eq(min, "")
 }
 
+///|
 test "shrink keeps both offending lines" {
   // Mismatch only when BOTH lines are present.
   let brute = (s : String) => s
-  let fast = (s : String) =>
-    if has_three(s) && s.to_array().length() > 2 { "X" } else { s }
+  let fast = (s : String) => {
+    if has_three(s) && s.to_array().length() > 2 {
+      "X"
+    } else {
+      s
+    }
+  }
   let min = @stress.shrink_inprocess(
     brute,
     fast,
@@ -47,12 +56,14 @@ test "shrink keeps both offending lines" {
   assert_eq(min, "3\n3")
 }
 
+///|
 test "split_lines and join_lines round-trip exactly" {
   let t = "a\nb\r\nc\n"
   assert_eq(@stress.join_lines(@stress.split_lines(t)), t)
   assert_eq(@stress.join_lines(@stress.split_lines("")), "")
 }
 
+///|
 test "token shrink isolates the offending number" {
   let brute = (s : String) => s
   let fast = (s : String) => {
@@ -71,10 +82,16 @@ test "token shrink isolates the offending number" {
   assert_eq(min, "7")
 }
 
+///|
 test "token shrink keeps both tokens when count matters" {
   let brute = (s : String) => s
-  let fast = (s : String) =>
-    if @stress.split_ws_tokens(s).length() == 2 { "X" } else { s }
+  let fast = (s : String) => {
+    if @stress.split_ws_tokens(s).length() == 2 {
+      "X"
+    } else {
+      s
+    }
+  }
   let min = @stress.shrink_tokens_inprocess(
     brute,
     fast,
@@ -84,6 +101,7 @@ test "token shrink keeps both tokens when count matters" {
   assert_eq(min, "3 4")
 }
 
+///|
 test "split_ws_tokens normalizes whitespace runs" {
   assert_eq(@stress.split_ws_tokens("  a\t b\n\nc "), ["a", "b", "c"])
   assert_eq(@stress.split_ws_tokens("   "), [])

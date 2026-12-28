@@ -1,5 +1,6 @@
 // White-box regression: the stress comparator's tolerance must be overflow-safe.
 
+///|
 test "close_enough hardened against overflow and non-finite tolerance" {
   let inf = 1.0e308 * 10.0
   assert_eq(close_enough(1.7e308, -1.7e308, 1.8), false)
@@ -9,6 +10,7 @@ test "close_enough hardened against overflow and non-finite tolerance" {
   assert_eq(close_enough(1.0, 1.0, 0.0), true)
 }
 
+///|
 test "compare Doubles/Floats reject overflow-inflated tolerance" {
   assert_eq(
     compare("1.7e308", "-1.7e308", CompareMode::Doubles(1.8)) is Some(_),

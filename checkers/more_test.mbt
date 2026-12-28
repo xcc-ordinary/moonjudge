@@ -76,7 +76,10 @@ test "lines exact match with and without trailing newline" {
 
 ///|
 test "lines rejects mismatch, missing line, extra blank line" {
-  assert_eq(raised_m(() => @checkers.check_lines("ab\nxx\n", ["ab", "cd"])), true)
+  assert_eq(
+    raised_m(() => @checkers.check_lines("ab\nxx\n", ["ab", "cd"])),
+    true,
+  )
   assert_eq(raised_m(() => @checkers.check_lines("ab\n", ["ab", "cd"])), true)
   assert_eq(raised_m(() => @checkers.check_lines("ab\n\n", ["ab"])), true)
   assert_eq(raised_m(() => @checkers.check_lines("ab", [])), true)

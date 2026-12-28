@@ -64,9 +64,7 @@ fn print_usage() -> Unit {
     "      floats mode: token-wise compare with double tolerance --eps (default 1e-6).",
   )
   println("  moonjudge gen --gen \"CMD\" [--count N] [--seed S] [--out DIR]")
-  println(
-    "                [--answer \"CMD\"] [--timeout MS]",
-  )
+  println("                [--answer \"CMD\"] [--timeout MS]")
   println(
     "      Generate DIR/NNN.in cases (the generator receives the case seed",
   )
@@ -78,9 +76,7 @@ fn print_usage() -> Unit {
   println(
     "      Run the built-in adversarial strictness corpus (must-reject and",
   )
-  println(
-    "      must-accept cases) and report every case that misbehaves.",
-  )
+  println("      must-accept cases) and report every case that misbehaves.")
   println("")
   println("exit codes:")
   println("  0  accepted / all rounds agree / all cases AC / selftest clean")
@@ -107,9 +103,7 @@ fn get_opt(args : Array[String], name : String) -> String? {
 
 ///|
 fn parse_positive(s : String) -> Int32? {
-  let v = @string.parse_int(s) catch {
-    _ => return None
-  }
+  let v = @string.parse_int(s) catch { _ => return None }
   if v > 0 {
     Some(v)
   } else {
@@ -126,9 +120,7 @@ fn parse_seed(s : String) -> UInt64? {
 
 ///|
 fn parse_eps(s : String) -> Double? {
-  let v = @string.parse_double(s) catch {
-    _ => return None
-  }
+  let v = @string.parse_double(s) catch { _ => return None }
   if v.is_finite() && v > 0.0 {
     Some(v)
   } else {
@@ -324,7 +316,8 @@ async fn judge_cli(args : Array[String]) -> Unit {
   }
   let mode_name = get_opt(args, "--checker").unwrap_or("exact")
   let mode = read_mode(args, "judge", eps)
-  let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
+  let timeout = match
+    parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
     None => usage_error("judge: --timeout must be a positive integer")
   }
@@ -456,8 +449,8 @@ async fn shrink_external(
 ///|
 async fn stress_cli(args : Array[String]) -> Unit {
   if get_opt(args, "--gen") is None ||
-     get_opt(args, "--brute") is None ||
-     get_opt(args, "--fast") is None {
+    get_opt(args, "--brute") is None ||
+    get_opt(args, "--fast") is None {
     usage_error("stress: need --gen, --brute and --fast \"CMD\"")
   }
   let (gp, ga) = split_cmd(get_opt(args, "--gen").unwrap_or(""))
@@ -466,7 +459,8 @@ async fn stress_cli(args : Array[String]) -> Unit {
   if gp == "" || bp == "" || fp == "" {
     usage_error("stress: --gen, --brute and --fast must each name a program")
   }
-  let rounds = match parse_positive(get_opt(args, "--rounds").unwrap_or("100")) {
+  let rounds = match
+    parse_positive(get_opt(args, "--rounds").unwrap_or("100")) {
     Some(n) => n
     None => usage_error("stress: --rounds must be a positive integer")
   }
@@ -479,7 +473,8 @@ async fn stress_cli(args : Array[String]) -> Unit {
     None => usage_error("stress: --eps must be a positive finite number")
   }
   let mode = read_mode(args, "stress", eps)
-  let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
+  let timeout = match
+    parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
     None => usage_error("stress: --timeout must be a positive integer")
   }
@@ -576,7 +571,8 @@ async fn batch_cli(args : Array[String]) -> Unit {
     None => usage_error("batch: --eps must be a positive finite number")
   }
   let mode = read_mode(args, "batch", eps)
-  let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
+  let timeout = match
+    parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
     None => usage_error("batch: --timeout must be a positive integer")
   }
@@ -636,13 +632,12 @@ async fn batch_cli(args : Array[String]) -> Unit {
             let v = @runner.judge(r, check)
             match v {
               @checker.Verdict::AC => ac = ac + 1
-              _ => {
+              _ =>
                 if stop {
                   println("\{base}: \{verdict_string(v)}")
                   println("\{ac}/\{total} AC (stopped at first failure)")
                   @env.exit(1)
                 }
-              }
             }
             println("\{base}: \{verdict_string(v)}")
           }
@@ -683,7 +678,8 @@ async fn gen_cli(args : Array[String]) -> Unit {
     Some(n) => n
     None => usage_error("gen: --count must be a positive integer")
   }
-  let timeout = match parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
+  let timeout = match
+    parse_positive(get_opt(args, "--timeout").unwrap_or("5000")) {
     Some(n) => n
     None => usage_error("gen: --timeout must be a positive integer")
   }

@@ -13,8 +13,8 @@ pub fn check_dag(
   let s = @checker.InStream::new(output)
   s.ensure(n >= 1L && n <= 2147483647L, "dag: n out of range")
   s.ensure(m >= 0L && m <= n * (n - 1L) / 2L, "dag: m out of range")
-  let adj : Map[Int, Array[Int]] = Map([])
-  let indeg : Map[Int, Int] = Map([])
+  let adj : Map[Int32, Array[Int32]] = Map([])
+  let indeg : Map[Int32, Int32] = Map([])
   let seen : Map[Int64, Bool] = Map([])
   for e in 0L..<m {
     let u = s.read_int(min=1L, max=n)
@@ -35,7 +35,7 @@ pub fn check_dag(
     }
   }
   s.read_eof()
-  let queue : Array[Int] = []
+  let queue : Array[Int32] = []
   for v, d in indeg {
     if d == 0 {
       queue.push(v)

@@ -2,14 +2,12 @@
 // Run with: moon run probe --target wasm  (or --target native with a C compiler)
 
 ///|
-fn main {
-  let cmd = @shell.Cmd::Cmd(
-    "cmd.exe",
-    ["/c", "echo moonjudge-probe-ok"],
-    stdout=@shell.Redirect::Capture,
-    stderr=@shell.Redirect::Capture,
+async fn main {
+  let cmd = @process.Cmd::Cmd("cmd.exe", ["/c", "echo moonjudge-probe-ok"])
+  let out = cmd.run(
+    stdout=@process.ProcessOutput::Collect,
+    stderr=@process.ProcessOutput::Collect,
   )
-  let out = cmd.output(timeout_ms=5000)
-  println("exit=\{out.exit_code()}")
-  println("stdout=\{out.stdout().trim()}")
+  println("exit=\{out.exit_code}")
+  println("stdout=\{@utf8.decode_lossy(out.stdout_binary()).trim()}")
 }

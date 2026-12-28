@@ -30,8 +30,12 @@ test "throughput: check_unordered_ints 3000 ints x10" {
   let input = parts.join(" ")
   let start = @bench.monotonic_clock_start()
   for _ in 0..<10 {
-    @checkers.check_unordered_ints(input, exp) catch { _ => () }
+    @checkers.check_unordered_ints(input, exp) catch {
+      _ => ()
+    }
   }
   let elapsed_us = @bench.monotonic_clock_end(start)
-  println("check_unordered_ints: 30000 ints (reversed) in \{elapsed_us / 1000000.0}s")
+  println(
+    "check_unordered_ints: 30000 ints (reversed) in \{elapsed_us / 1000000.0}s",
+  )
 }

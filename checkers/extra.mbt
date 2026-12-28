@@ -82,11 +82,7 @@ pub fn check_tokens(
   let ic = ignore_case.unwrap_or(false)
   for i in 0..<expected.length() {
     let t = s.read_token()
-    let ok = if ic {
-      lower(t) == lower(expected[i])
-    } else {
-      t == expected[i]
-    }
+    let ok = if ic { lower(t) == lower(expected[i]) } else { t == expected[i] }
     if !ok {
       raise @checker.check_error(
         "token mismatch at \{i}: expected \{expected[i]}, got \{t}",
@@ -100,7 +96,10 @@ pub fn check_tokens(
 /// Check the output is a set of exactly `n` pairwise-distinct integers
 /// (any order), followed by EOF. Unlike `check_unordered_ints`, duplicates
 /// in the output are rejected even if the multiset would otherwise match.
-pub fn check_set_ints(output : String, n : Int32) -> Unit raise @checker.CheckError {
+pub fn check_set_ints(
+  output : String,
+  n : Int32,
+) -> Unit raise @checker.CheckError {
   let s = @checker.InStream::new(output)
   s.ensure(n >= 0, "check_set_ints: n must be >= 0 (got \{n})")
   let got : Array[Int64] = []

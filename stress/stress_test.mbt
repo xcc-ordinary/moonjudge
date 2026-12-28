@@ -143,7 +143,8 @@ test "compare tokens ignores whitespace layout" {
     @stress.compare("1 2\n3", "1\t2 3\n", @stress.CompareMode::Tokens) is None,
   )
   assert_true(
-    @stress.compare("yes\nAC", " yes AC \n", @stress.CompareMode::Tokens) is None,
+    @stress.compare("yes\nAC", " yes AC \n", @stress.CompareMode::Tokens)
+    is None,
   )
   assert_true(@stress.compare("", "  \n", @stress.CompareMode::Tokens) is None)
 }

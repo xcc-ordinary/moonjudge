@@ -3,7 +3,11 @@
 ///|
 test "floats: identical mixed tokens pass" {
   assert_eq(
-    @stress.compare("Case #1: 3.5", "Case #1: 3.5", @stress.CompareMode::Floats(1.0e-6)),
+    @stress.compare(
+      "Case #1: 3.5",
+      "Case #1: 3.5",
+      @stress.CompareMode::Floats(1.0e-6),
+    ),
     None,
   )
 }
@@ -11,7 +15,11 @@ test "floats: identical mixed tokens pass" {
 ///|
 test "floats: numeric tokens within eps pass" {
   assert_eq(
-    @stress.compare("1.0 2.0", "1.0000001 2.0", @stress.CompareMode::Floats(1.0e-6)),
+    @stress.compare(
+      "1.0 2.0",
+      "1.0000001 2.0",
+      @stress.CompareMode::Floats(1.0e-6),
+    ),
     None,
   )
   assert_eq(
@@ -30,7 +38,8 @@ test "floats: numeric tokens outside eps fail" {
 
 ///|
 test "floats: differing non-numeric tokens fail" {
-  match @stress.compare("yes 1.0", "no 1.0", @stress.CompareMode::Floats(1.0e-6)) {
+  match
+    @stress.compare("yes 1.0", "no 1.0", @stress.CompareMode::Floats(1.0e-6)) {
     Some(r) => assert_eq(r.contains("token mismatch"), true)
     None => assert_eq(true, false)
   }
@@ -51,7 +60,11 @@ test "floats: token count mismatch fails" {
 ///|
 test "floats: whitespace layout is ignored" {
   assert_eq(
-    @stress.compare("a 1.0\nb", "a\t1.0  b", @stress.CompareMode::Floats(1.0e-6)),
+    @stress.compare(
+      "a 1.0\nb",
+      "a\t1.0  b",
+      @stress.CompareMode::Floats(1.0e-6),
+    ),
     None,
   )
 }

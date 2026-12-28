@@ -113,9 +113,7 @@ fn compare_floats(brute : String, fast : String, eps : Double) -> String? {
       match (parse_strict_double(b[i]), parse_strict_double(f[i])) {
         (Some(x), Some(y)) =>
           if !close_enough(x, y, eps) {
-            return Some(
-              "float mismatch at position \{i}: \{b[i]} vs \{f[i]}",
-            )
+            return Some("float mismatch at position \{i}: \{b[i]} vs \{f[i]}")
           }
         _ => return Some("token mismatch at position \{i}")
       }
@@ -196,7 +194,7 @@ fn close_enough(a : Double, b : Double, eps : Double) -> Bool {
   if diff.is_finite() {
     diff <= eps * scale
   } else {
-    dabs(a / 2.0 - b / 2.0) <= (eps / 2.0) * scale
+    dabs(a / 2.0 - b / 2.0) <= eps / 2.0 * scale
   }
 }
 
