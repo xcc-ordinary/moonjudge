@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.10.0
+- Toolchain: the project now requires `moonc` **>= 1.0.0-rc3** and is developed and
+  verified with v1.0.0-rc3 (previously 0.10.16).
+- Fix: `runner` no longer uses the deprecated `core/async/shell` package. It is
+  rebuilt on `core/async/process` (`@process.Cmd`): stdin is fed through a
+  `FeedFromParent` pipe, stdout/stderr are collected concurrently, and a timeout
+  hard-cancels the child. `moon check --deny-warn` is now clean on every target.
+- Behavior: a child process no longer inherits the parent's stdin — without an
+  explicit `stdin` it reads EOF, so a solution cannot consume the terminal.
+  Captured output is decoded lossily, so a solution that prints invalid UTF-8 is
+  judged on its bytes instead of failing the runner.
+- Formatting: the whole tree is formatted with the 1.0 `moon fmt`; CI fails on a
+  format diff.
+- CI: `moon check --deny-warn`, a `moon fmt` format diff check, `moon build`, and
+  the test suite on `wasm`, `wasm-gc`, `js`, and `native`.
+- Tests: 190 (wasm) / 178 (wasm-gc, js).
+
 ## 0.9.0
 - Fix (self-audit): count-taking checkers accepted a negative count by reading
   nothing and then requiring EOF, so an empty output passed vacuously

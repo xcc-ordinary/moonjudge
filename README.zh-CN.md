@@ -3,7 +3,7 @@
 MoonBit 本地评测与对拍工具链 —— 用 MoonBit 原生重写 [testlib.h](https://github.com/MikeMirzayanov/testlib)
 （MIT，Codeforces）的严格校验语义，配套种子化数据生成、带超时的子进程运行器，以及可复现的对拍 CLI。
 
-> 2026 MoonBit 黑客松参赛作品 · 方向：开发者工具 · 十一月赛。
+> 2026 MoonBit 黑客松参赛作品 · 方向：开发者工具。
 >
 > English: [README.md](README.md)
 
@@ -46,7 +46,10 @@ moon add xcc-ordinary/moonjudge
   `next_string`（可自定义字符集）、`tree`（随机带标号树，边序与方向均打乱，无结构偏置）、
   `connected_graph`（恰含 m 条边的随机连通简单图，稀疏采样/稠密补集两种路径，保证连通）、
   `dag`（隐藏随机拓扑序 + 前向边，恰含 m 条边的随机 DAG）。
-- **`runner`** —— 异步子进程执行：stdin 喂入、stdout/stderr 捕获、超时终止、判定映射。
+- **`runner`** —— 基于 `core/async/process`（`@process.Cmd`）的异步子进程执行：stdin 喂入、
+  stdout/stderr 捕获、超时强制终止、判定映射（spawn 失败映射为 RE 而非 TLE）。
+  子进程不再继承父进程 stdin（未显式给 `stdin` 时读到 EOF），输出按宽松 UTF-8 解码，
+  打印非法 UTF-8 的程序仍按字节被评测而不会让运行器崩溃。
 - **`stress`** —— 可复现对拍循环（`stress_inprocess`），六种比较模式
   （Exact / Ints / UnorderedInts / Doubles(eps) / Tokens / Floats(eps)）；
   `Floats` 按 token 序列做浮点容差比对，支持 `Case #1: 3.14159` 这类混合输出；
@@ -68,7 +71,7 @@ moon add xcc-ordinary/moonjudge
 
 ## 环境要求
 
-- MoonBit 工具链：`moonc` **≥ 0.10.16**（开发与验证使用 v0.10.22）。
+- MoonBit 工具链：`moonc` **≥ 1.0.0-rc3**（开发与验证使用 v1.0.0-rc3）。
   从 <https://www.moonbitlang.cn/download/> 安装后执行 `moon update`。
 - `wasm` 目标无需 C 编译器（经 `moonrun` 运行）；`native` 目标另需系统 C 编译器（cc/gcc/clang）。
 
@@ -77,6 +80,8 @@ moon add xcc-ordinary/moonjudge
 ```bash
 moon test --target wasm          # 全量回归（190 测试）
 moon test --target wasm-gc       # 纯逻辑包（178 测试）
+moon test --target js            # JS 后端纯逻辑包（178 测试）
+moon test --target native        # native 后端全量（需 C 编译器）
 
 # 运行内置对抗严格性语料库（157 条必须拒绝/必须接受用例）
 moon run --target wasm cmd/moonjudge -- selftest
@@ -124,9 +129,10 @@ check_unordered_ints:  30000 ints (reversed) in ~0.003s
 
 ## 验证
 
-- wasm 全量 **190 测试通过**，wasm-gc 纯逻辑 **178** 通过。
+- wasm 全量 **190 测试通过**，wasm-gc 与 js 纯逻辑 **178** 通过；`native` 后端在 CI 中跑同一套全量测试。
 - `selftest` 语料库固化 157 条"必须拒绝/必须接受"断言，任一条走样即测试失败。
-- CI（GitHub Actions）在每次 push/PR 时跑 check + build + 全量测试。
+- CI（GitHub Actions）在每次 push/PR 时跑 `moon check --deny-warn`、`moon fmt` 格式差异校验、
+  `moon build`，以及 `wasm` / `wasm-gc` / `js` / `native` 四个后端的测试。
 - 故意构造的错误回归样例库覆盖每条严格整数/浮点规则。
 - 跨平台集成测试按操作系统选择 `cmd.exe` / `sh`。
 

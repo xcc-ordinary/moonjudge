@@ -7,7 +7,7 @@ of the strict checking semantics of [testlib.h](https://github.com/MikeMirzayano
 (MIT, Codeforces), plus seeded data generation, a subprocess runner with timeout,
 and a reproducible stress-testing ("对拍") CLI.
 
-> 2026 MoonBit Hackathon entry · direction: developer tools · November season.
+> 2026 MoonBit Hackathon entry · direction: developer tools.
 >
 > 中文文档：[README.zh-CN.md](README.zh-CN.md)
 
@@ -47,8 +47,11 @@ a scan of ~100 mooncakes keywords found zero projects for `testlib` or judging.
   no structural bias), `connected_graph` (random connected simple graph
   with exactly m edges; sparse sampling or dense complement, always connected),
   and `dag` (random DAG with exactly m edges via a hidden topological order).
-- **`runner`** — async subprocess execution with stdin feed, stdout/stderr capture,
-  timeout kill, and verdict mapping (`judge`; spawn failures map to RE, not TLE).
+- **`runner`** — async subprocess execution built on `core/async/process`
+  (`@process.Cmd`): stdin feed, stdout/stderr capture, hard timeout kill, and verdict
+  mapping (`judge`; spawn failures map to RE, not TLE). The child never inherits the
+  parent's stdin — without an explicit `stdin` it reads EOF — and captured output is
+  decoded lossily, so a solution printing invalid UTF-8 is still judged on its bytes.
 - **`stress`** — reproducible comparison loop (`stress_inprocess`) with six compare
   modes (`Exact` / `Ints` / `UnorderedInts` / `Doubles(eps)` / `Tokens` /
   `Floats(eps)`); `Floats` compares token sequences with float tolerance, so mixed
@@ -95,7 +98,7 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 
 ## Requirements
 
-- MoonBit toolchain with `moonc` **>= 0.10.16** (developed and verified with v0.10.22).
+- MoonBit toolchain with `moonc` **>= 1.0.0-rc3** (developed and verified with v1.0.0-rc3).
   Install from <https://www.moonbitlang.com/download/>, then run `moon update`.
 - The `wasm` target needs no C compiler (runs via `moonrun`); the `native` target
   additionally requires a system C compiler (`cc` / `gcc` / `clang`).
@@ -105,6 +108,8 @@ Then import the packages you need, e.g. `xcc-ordinary/moonjudge/checkers`
 ```bash
 moon test --target wasm          # full regression suite (190 tests)
 moon test --target wasm-gc       # pure-logic packages (178 tests)
+moon test --target js            # pure-logic packages on the JS backend (178 tests)
+moon test --target native        # full suite on the native backend (needs a C compiler)
 
 # Run the built-in adversarial strictness corpus (157 must-reject/accept cases).
 moon run --target wasm cmd/moonjudge -- selftest
@@ -164,10 +169,13 @@ Saved counterexample to moonjudge-failure/ (replay with the seed).
 
 ## Verification
 
-- **190 tests passing** on `wasm` (full suite), **178** on `wasm-gc` (pure logic).
+- **190 tests passing** on `wasm` (full suite), **178** on `wasm-gc` and `js` (pure logic);
+  the `native` backend runs the same suite in CI.
 - The `selftest` corpus states 157 must-reject / must-accept cases; `moon test`
   fails if any of them stops behaving as specified.
-- CI (GitHub Actions) runs check, build, and full tests on every push and pull request.
+- CI (GitHub Actions) runs `moon check --deny-warn`, a `moon fmt` format diff check,
+  `moon build`, and the test suite on `wasm`, `wasm-gc`, `js`, and `native`
+  for every push and pull request.
 - A deliberately-wrong regression corpus exercises every strict integer / double rule.
 - The stress demo plants a real bug (`n % 7 == 0` off-by-one) and the loop catches it;
   the same seed reproduces the identical counterexample.
@@ -270,6 +278,11 @@ passing vacuously.
 - [x] **0.9.0** — configuration guards (negative counts, NaN/inverted double
   bounds, zero-round stress, reference-mode `--answer`, unknown `--checker`,
   missing paths); CLI exit codes; new `selftest` adversarial corpus (157 cases).
+- [x] **0.10.0** — MoonBit 1.0 toolchain compatibility (`moonc` >= 1.0.0-rc3):
+  `runner` migrated from the deprecated `@shell` to `@process.Cmd` (stdin via
+  `FeedFromParent`, output via `Collect`, hard-cancel timeout), whole tree
+  reformatted with the 1.0 `moon fmt`, CI gains `--deny-warn`, a format check,
+  and the `js` / `native` backends.
 - [ ] Future: more validators.
 
 ## License & origin
